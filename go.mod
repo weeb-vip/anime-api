@@ -19,7 +19,7 @@ require (
 	github.com/vektah/gqlparser/v2 v2.5.16
 	github.com/vikstrous/dataloadgen v0.0.10
 	github.com/weeb-vip/go-metrics-lib v1.0.3
-	github.com/weeb-vip/go-tracing-lib v1.0.0
+	github.com/weeb-vip/go-tracing-lib v1.0.1
 	go.opentelemetry.io/otel v1.38.0
 	go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc v1.24.0
 	go.opentelemetry.io/otel/sdk v1.38.0
