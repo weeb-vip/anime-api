@@ -272,6 +272,7 @@ type ComplexityRoot struct {
 		Adaptations   func(childComplexity int, limit *int) int
 		Authors       func(childComplexity int) int
 		Chapters      func(childComplexity int) int
+		CharacterPage func(childComplexity int, page *int, perPage *int, role *model.CharacterRole) int
 		CreatedAt     func(childComplexity int) int
 		Demographic   func(childComplexity int) int
 		Favorites     func(childComplexity int) int
@@ -370,6 +371,7 @@ type UserWorkResolver interface {
 }
 type WorkResolver interface {
 	Adaptations(ctx context.Context, obj *model.Work, limit *int) ([]*model.Anime, error)
+	CharacterPage(ctx context.Context, obj *model.Work, page *int, perPage *int, role *model.CharacterRole) (*model.CharacterWithStaffPage, error)
 }
 
 type executableSchema struct {
@@ -1619,6 +1621,18 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 
 		return e.complexity.Work.Chapters(childComplexity), true
 
+	case "Work.characterPage":
+		if e.complexity.Work.CharacterPage == nil {
+			break
+		}
+
+		args, err := ec.field_Work_characterPage_args(context.TODO(), rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Work.CharacterPage(childComplexity, args["page"].(*int), args["perPage"].(*int), args["role"].(*model.CharacterRole)), true
+
 	case "Work.createdAt":
 		if e.complexity.Work.CreatedAt == nil {
 			break
@@ -2299,6 +2313,20 @@ type Work @key(fields: "id") {
     """
     adaptations(limit: Int): [Anime!] @goField(forceResolver: true)
 
+    """
+    One page of this work's characters, in reading order: main characters
+    first, then supporting, then the rest, by name within each. role narrows it
+    to one of those buckets, and each character's role is the one it has in
+    this work. page starts at 1; perPage is capped at 100.
+
+    The same characters an anime adapted from the work lists: a character is
+    one row shared by every title it appears in. staff is always empty -- a
+    manga has no voice actors.
+
+    Nullable so a failure here leaves the rest of the work page intact.
+    """
+    characterPage(page: Int = 1, perPage: Int = 24, role: CharacterRole = ALL): CharacterWithStaffPage @goField(forceResolver: true)
+
     createdAt: String!
     updatedAt: String!
 }
@@ -2625,7 +2653,7 @@ enum CharacterRole {
     MINOR
 }
 
-"One page of an anime's cast."
+"One page of an anime's cast, or of a work's characters."
 type CharacterWithStaffPage {
     characters: [CharacterWithStaff!]!
     "How many characters match, across every page"
@@ -3273,6 +3301,39 @@ func (ec *executionContext) field_Work_adaptations_args(ctx context.Context, raw
 	return args, nil
 }
 
+func (ec *executionContext) field_Work_characterPage_args(ctx context.Context, rawArgs map[string]interface{}) (map[string]interface{}, error) {
+	var err error
+	args := map[string]interface{}{}
+	var arg0 *int
+	if tmp, ok := rawArgs["page"]; ok {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("page"))
+		arg0, err = ec.unmarshalOInt2ᚖint(ctx, tmp)
+		if err != nil {
+			return nil, err
+		}
+	}
+	args["page"] = arg0
+	var arg1 *int
+	if tmp, ok := rawArgs["perPage"]; ok {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("perPage"))
+		arg1, err = ec.unmarshalOInt2ᚖint(ctx, tmp)
+		if err != nil {
+			return nil, err
+		}
+	}
+	args["perPage"] = arg1
+	var arg2 *model.CharacterRole
+	if tmp, ok := rawArgs["role"]; ok {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("role"))
+		arg2, err = ec.unmarshalOCharacterRole2ᚖgithubᚗcomᚋweebᚑvipᚋanimeᚑapiᚋgraphᚋmodelᚐCharacterRole(ctx, tmp)
+		if err != nil {
+			return nil, err
+		}
+	}
+	args["role"] = arg2
+	return args, nil
+}
+
 func (ec *executionContext) field___Type_enumValues_args(ctx context.Context, rawArgs map[string]interface{}) (map[string]interface{}, error) {
 	var err error
 	args := map[string]interface{}{}
@@ -3558,6 +3619,8 @@ func (ec *executionContext) fieldContext_Anime_sourceWork(ctx context.Context, f
 				return ec.fieldContext_Work_favorites(ctx, field)
 			case "adaptations":
 				return ec.fieldContext_Work_adaptations(ctx, field)
+			case "characterPage":
+				return ec.fieldContext_Work_characterPage(ctx, field)
 			case "createdAt":
 				return ec.fieldContext_Work_createdAt(ctx, field)
 			case "updatedAt":
@@ -7925,6 +7988,8 @@ func (ec *executionContext) fieldContext_Entity_findWorkByID(ctx context.Context
 				return ec.fieldContext_Work_favorites(ctx, field)
 			case "adaptations":
 				return ec.fieldContext_Work_adaptations(ctx, field)
+			case "characterPage":
+				return ec.fieldContext_Work_characterPage(ctx, field)
 			case "createdAt":
 				return ec.fieldContext_Work_createdAt(ctx, field)
 			case "updatedAt":
@@ -10808,6 +10873,8 @@ func (ec *executionContext) fieldContext_Query_workBySlug(ctx context.Context, f
 				return ec.fieldContext_Work_favorites(ctx, field)
 			case "adaptations":
 				return ec.fieldContext_Work_adaptations(ctx, field)
+			case "characterPage":
+				return ec.fieldContext_Work_characterPage(ctx, field)
 			case "createdAt":
 				return ec.fieldContext_Work_createdAt(ctx, field)
 			case "updatedAt":
@@ -10910,6 +10977,8 @@ func (ec *executionContext) fieldContext_Query_currentlyPublishingWorks(ctx cont
 				return ec.fieldContext_Work_favorites(ctx, field)
 			case "adaptations":
 				return ec.fieldContext_Work_adaptations(ctx, field)
+			case "characterPage":
+				return ec.fieldContext_Work_characterPage(ctx, field)
 			case "createdAt":
 				return ec.fieldContext_Work_createdAt(ctx, field)
 			case "updatedAt":
@@ -12004,6 +12073,8 @@ func (ec *executionContext) fieldContext_UserWork_work(ctx context.Context, fiel
 				return ec.fieldContext_Work_favorites(ctx, field)
 			case "adaptations":
 				return ec.fieldContext_Work_adaptations(ctx, field)
+			case "characterPage":
+				return ec.fieldContext_Work_characterPage(ctx, field)
 			case "createdAt":
 				return ec.fieldContext_Work_createdAt(ctx, field)
 			case "updatedAt":
@@ -13010,6 +13081,68 @@ func (ec *executionContext) fieldContext_Work_adaptations(ctx context.Context, f
 	return fc, nil
 }
 
+func (ec *executionContext) _Work_characterPage(ctx context.Context, field graphql.CollectedField, obj *model.Work) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_Work_characterPage(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return ec.resolvers.Work().CharacterPage(rctx, obj, fc.Args["page"].(*int), fc.Args["perPage"].(*int), fc.Args["role"].(*model.CharacterRole))
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		return graphql.Null
+	}
+	res := resTmp.(*model.CharacterWithStaffPage)
+	fc.Result = res
+	return ec.marshalOCharacterWithStaffPage2ᚖgithubᚗcomᚋweebᚑvipᚋanimeᚑapiᚋgraphᚋmodelᚐCharacterWithStaffPage(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_Work_characterPage(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Work",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "characters":
+				return ec.fieldContext_CharacterWithStaffPage_characters(ctx, field)
+			case "total":
+				return ec.fieldContext_CharacterWithStaffPage_total(ctx, field)
+			case "page":
+				return ec.fieldContext_CharacterWithStaffPage_page(ctx, field)
+			case "perPage":
+				return ec.fieldContext_CharacterWithStaffPage_perPage(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type CharacterWithStaffPage", field.Name)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Work_characterPage_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Work_createdAt(ctx context.Context, field graphql.CollectedField, obj *model.Work) (ret graphql.Marshaler) {
 	fc, err := ec.fieldContext_Work_createdAt(ctx, field)
 	if err != nil {
@@ -13181,6 +13314,8 @@ func (ec *executionContext) fieldContext_WorkPage_works(ctx context.Context, fie
 				return ec.fieldContext_Work_favorites(ctx, field)
 			case "adaptations":
 				return ec.fieldContext_Work_adaptations(ctx, field)
+			case "characterPage":
+				return ec.fieldContext_Work_characterPage(ctx, field)
 			case "createdAt":
 				return ec.fieldContext_Work_createdAt(ctx, field)
 			case "updatedAt":
@@ -17571,6 +17706,39 @@ func (ec *executionContext) _Work(ctx context.Context, sel ast.SelectionSet, obj
 			}
 
 			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "characterPage":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Work_characterPage(ctx, field, obj)
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
 		case "createdAt":
 			out.Values[i] = ec._Work_createdAt(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -19215,6 +19383,13 @@ func (ec *executionContext) marshalOCharacterWithStaff2ᚕᚖgithubᚗcomᚋweeb
 	}
 
 	return ret
+}
+
+func (ec *executionContext) marshalOCharacterWithStaffPage2ᚖgithubᚗcomᚋweebᚑvipᚋanimeᚑapiᚋgraphᚋmodelᚐCharacterWithStaffPage(ctx context.Context, sel ast.SelectionSet, v *model.CharacterWithStaffPage) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._CharacterWithStaffPage(ctx, sel, v)
 }
 
 func (ec *executionContext) unmarshalOCurrentlyAiringInput2ᚖgithubᚗcomᚋweebᚑvipᚋanimeᚑapiᚋgraphᚋmodelᚐCurrentlyAiringInput(ctx context.Context, v interface{}) (*model.CurrentlyAiringInput, error) {
