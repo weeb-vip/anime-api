@@ -265,6 +265,15 @@ type CharacterWithStaff struct {
 	Staff []*AnimeStaff `json:"staff,omitempty"`
 }
 
+// One page of an anime's cast.
+type CharacterWithStaffPage struct {
+	Characters []*CharacterWithStaff `json:"characters"`
+	// How many characters match, across every page
+	Total   int `json:"total"`
+	Page    int `json:"page"`
+	PerPage int `json:"perPage"`
+}
+
 type CurrentlyAiringInput struct {
 	// start date
 	StartDate time.Time `json:"startDate"`
@@ -307,6 +316,15 @@ type EpisodeAirTime struct {
 	AirDatetime time.Time `json:"airDatetime"`
 	// Streaming platforms where this episode is available for this air type
 	Streams []*StreamingPlatform `json:"streams,omitempty"`
+}
+
+// One page of an anime's episodes.
+type EpisodePage struct {
+	Episodes []*Episode `json:"episodes"`
+	// How many episodes the anime has, across every page
+	Total   int `json:"total"`
+	Page    int `json:"page"`
+	PerPage int `json:"perPage"`
 }
 
 type Fanart struct {
@@ -608,5 +626,53 @@ func (e *AnimeSeasonStatus) UnmarshalGQL(v interface{}) error {
 }
 
 func (e AnimeSeasonStatus) MarshalGQL(w io.Writer) {
+	fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+// Which importance bucket a cast page is narrowed to.
+type CharacterRole string
+
+const (
+	CharacterRoleAll CharacterRole = "ALL"
+	// Main characters and protagonists
+	CharacterRoleMain       CharacterRole = "MAIN"
+	CharacterRoleSupporting CharacterRole = "SUPPORTING"
+	// Everyone who is neither main nor supporting
+	CharacterRoleMinor CharacterRole = "MINOR"
+)
+
+var AllCharacterRole = []CharacterRole{
+	CharacterRoleAll,
+	CharacterRoleMain,
+	CharacterRoleSupporting,
+	CharacterRoleMinor,
+}
+
+func (e CharacterRole) IsValid() bool {
+	switch e {
+	case CharacterRoleAll, CharacterRoleMain, CharacterRoleSupporting, CharacterRoleMinor:
+		return true
+	}
+	return false
+}
+
+func (e CharacterRole) String() string {
+	return string(e)
+}
+
+func (e *CharacterRole) UnmarshalGQL(v interface{}) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = CharacterRole(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid CharacterRole", str)
+	}
+	return nil
+}
+
+func (e CharacterRole) MarshalGQL(w io.Writer) {
 	fmt.Fprint(w, strconv.Quote(e.String()))
 }

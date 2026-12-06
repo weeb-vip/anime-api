@@ -168,6 +168,13 @@ type ComplexityRoot struct {
 		Staff     func(childComplexity int) int
 	}
 
+	CharacterWithStaffPage struct {
+		Characters func(childComplexity int) int
+		Page       func(childComplexity int) int
+		PerPage    func(childComplexity int) int
+		Total      func(childComplexity int) int
+	}
+
 	Entity struct {
 		FindAnimeByID          func(childComplexity int, id string) int
 		FindEpisodeByAnimeID   func(childComplexity int, animeID *string) int
@@ -196,6 +203,13 @@ type ComplexityRoot struct {
 		Streams     func(childComplexity int) int
 	}
 
+	EpisodePage struct {
+		Episodes func(childComplexity int) int
+		Page     func(childComplexity int) int
+		PerPage  func(childComplexity int) int
+		Total    func(childComplexity int) int
+	}
+
 	Fanart struct {
 		ID        func(childComplexity int) int
 		ImageURL  func(childComplexity int) int
@@ -209,11 +223,13 @@ type ComplexityRoot struct {
 		AnimeBySeasons              func(childComplexity int, season string, limit *int) int
 		AnimeBySeriesID             func(childComplexity int, id string, limit *int) int
 		AnimeBySlug                 func(childComplexity int, slug string) int
+		CharacterPageByAnimeID      func(childComplexity int, animeID string, page *int, perPage *int, role *model.CharacterRole) int
 		CharactersAndStaffByAnimeID func(childComplexity int, animeID string) int
 		CurrentlyAiring             func(childComplexity int, input *model.CurrentlyAiringInput, limit *int) int
 		CurrentlyPublishingWorks    func(childComplexity int, limit *int) int
 		DbSearch                    func(childComplexity int, searchQuery model.AnimeSearchInput) int
 		Episode                     func(childComplexity int, id string) int
+		EpisodePageByAnimeID        func(childComplexity int, animeID string, page *int, perPage *int, newestFirst *bool) int
 		EpisodesByAnimeID           func(childComplexity int, animeID string) int
 		MostPopularAnime            func(childComplexity int, limit *int) int
 		NewestAnime                 func(childComplexity int, limit *int) int
@@ -334,10 +350,12 @@ type QueryResolver interface {
 	MostPopularAnime(ctx context.Context, limit *int) ([]*model.Anime, error)
 	Episode(ctx context.Context, id string) (*model.Episode, error)
 	EpisodesByAnimeID(ctx context.Context, animeID string) ([]*model.Episode, error)
+	EpisodePageByAnimeID(ctx context.Context, animeID string, page *int, perPage *int, newestFirst *bool) (*model.EpisodePage, error)
 	CurrentlyAiring(ctx context.Context, input *model.CurrentlyAiringInput, limit *int) ([]*model.Anime, error)
 	AnimeBySeasons(ctx context.Context, season string, limit *int) ([]*model.Anime, error)
 	AnimeBySeasonAndYear(ctx context.Context, seasonName string, year int, limit *int) ([]*model.Anime, error)
 	CharactersAndStaffByAnimeID(ctx context.Context, animeID string) ([]*model.CharacterWithStaff, error)
+	CharacterPageByAnimeID(ctx context.Context, animeID string, page *int, perPage *int, role *model.CharacterRole) (*model.CharacterWithStaffPage, error)
 	Staff(ctx context.Context, id string) (*model.AnimeStaff, error)
 	StaffBySlug(ctx context.Context, slug string) (*model.AnimeStaff, error)
 	WorkBySlug(ctx context.Context, slug string) (*model.Work, error)
@@ -997,6 +1015,34 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 
 		return e.complexity.CharacterWithStaff.Staff(childComplexity), true
 
+	case "CharacterWithStaffPage.characters":
+		if e.complexity.CharacterWithStaffPage.Characters == nil {
+			break
+		}
+
+		return e.complexity.CharacterWithStaffPage.Characters(childComplexity), true
+
+	case "CharacterWithStaffPage.page":
+		if e.complexity.CharacterWithStaffPage.Page == nil {
+			break
+		}
+
+		return e.complexity.CharacterWithStaffPage.Page(childComplexity), true
+
+	case "CharacterWithStaffPage.perPage":
+		if e.complexity.CharacterWithStaffPage.PerPage == nil {
+			break
+		}
+
+		return e.complexity.CharacterWithStaffPage.PerPage(childComplexity), true
+
+	case "CharacterWithStaffPage.total":
+		if e.complexity.CharacterWithStaffPage.Total == nil {
+			break
+		}
+
+		return e.complexity.CharacterWithStaffPage.Total(childComplexity), true
+
 	case "Entity.findAnimeByID":
 		if e.complexity.Entity.FindAnimeByID == nil {
 			break
@@ -1155,6 +1201,34 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 
 		return e.complexity.EpisodeAirTime.Streams(childComplexity), true
 
+	case "EpisodePage.episodes":
+		if e.complexity.EpisodePage.Episodes == nil {
+			break
+		}
+
+		return e.complexity.EpisodePage.Episodes(childComplexity), true
+
+	case "EpisodePage.page":
+		if e.complexity.EpisodePage.Page == nil {
+			break
+		}
+
+		return e.complexity.EpisodePage.Page(childComplexity), true
+
+	case "EpisodePage.perPage":
+		if e.complexity.EpisodePage.PerPage == nil {
+			break
+		}
+
+		return e.complexity.EpisodePage.PerPage(childComplexity), true
+
+	case "EpisodePage.total":
+		if e.complexity.EpisodePage.Total == nil {
+			break
+		}
+
+		return e.complexity.EpisodePage.Total(childComplexity), true
+
 	case "Fanart.id":
 		if e.complexity.Fanart.ID == nil {
 			break
@@ -1243,6 +1317,18 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 
 		return e.complexity.Query.AnimeBySlug(childComplexity, args["slug"].(string)), true
 
+	case "Query.characterPageByAnimeId":
+		if e.complexity.Query.CharacterPageByAnimeID == nil {
+			break
+		}
+
+		args, err := ec.field_Query_characterPageByAnimeId_args(context.TODO(), rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Query.CharacterPageByAnimeID(childComplexity, args["animeId"].(string), args["page"].(*int), args["perPage"].(*int), args["role"].(*model.CharacterRole)), true
+
 	case "Query.charactersAndStaffByAnimeId":
 		if e.complexity.Query.CharactersAndStaffByAnimeID == nil {
 			break
@@ -1302,6 +1388,18 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 		}
 
 		return e.complexity.Query.Episode(childComplexity, args["id"].(string)), true
+
+	case "Query.episodePageByAnimeId":
+		if e.complexity.Query.EpisodePageByAnimeID == nil {
+			break
+		}
+
+		args, err := ec.field_Query_episodePageByAnimeId_args(context.TODO(), rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Query.EpisodePageByAnimeID(childComplexity, args["animeId"].(string), args["page"].(*int), args["perPage"].(*int), args["newestFirst"].(*bool)), true
 
 	case "Query.episodesByAnimeId":
 		if e.complexity.Query.EpisodesByAnimeID == nil {
@@ -1870,6 +1968,12 @@ type Query {
     episode(id: ID!): Episode!
     "Get episodes by anime ID"
     episodesByAnimeId(animeId: ID!): [Episode!]
+    """
+    One page of an anime's episodes, by episode number. For a long-running
+    series, where the full list runs to over a thousand episodes. page starts
+    at 1; perPage is capped at 100.
+    """
+    episodePageByAnimeId(animeId: ID!, page: Int = 1, perPage: Int = 24, newestFirst: Boolean = false): EpisodePage!
     "Get currently airing anime"
     currentlyAiring(input: CurrentlyAiringInput, limit: Int): [Anime!]
     "Get anime by season and year"
@@ -1878,6 +1982,13 @@ type Query {
     animeBySeasonAndYear(seasonName: String!, year: Int!, limit: Int): [Anime!]
     "characters and staff by anime ID"
     charactersAndStaffByAnimeId(animeId: ID!): [CharacterWithStaff!]
+    """
+    One page of an anime's cast, in reading order: main characters first, then
+    supporting, then the rest, by name within each; each character's voice
+    actors with the original (Japanese) cast first. role narrows it to one of
+    those buckets. page starts at 1; perPage is capped at 100.
+    """
+    characterPageByAnimeId(animeId: ID!, page: Int = 1, perPage: Int = 24, role: CharacterRole = ALL): CharacterWithStaffPage!
     "Get a staff member (voice actor) by ID. Null when no staff member has that id."
     staff(id: ID!): AnimeStaff
     "Look a staff member up by their public URL slug. Null when no one claims it."
@@ -2503,7 +2614,35 @@ type CharacterWithStaff {
 
     "The staff member associated with the character"
     staff: [AnimeStaff!]
-}`, BuiltIn: false},
+}
+"Which importance bucket a cast page is narrowed to."
+enum CharacterRole {
+    ALL
+    "Main characters and protagonists"
+    MAIN
+    SUPPORTING
+    "Everyone who is neither main nor supporting"
+    MINOR
+}
+
+"One page of an anime's cast."
+type CharacterWithStaffPage {
+    characters: [CharacterWithStaff!]!
+    "How many characters match, across every page"
+    total: Int!
+    page: Int!
+    perPage: Int!
+}
+
+"One page of an anime's episodes."
+type EpisodePage {
+    episodes: [Episode!]!
+    "How many episodes the anime has, across every page"
+    total: Int!
+    page: Int!
+    perPage: Int!
+}
+`, BuiltIn: false},
 	{Name: "../../federation/directives.graphql", Input: `
 	directive @key(fields: _FieldSet!) repeatable on OBJECT | INTERFACE
 	directive @requires(fields: _FieldSet!) on FIELD_DEFINITION
@@ -2831,6 +2970,48 @@ func (ec *executionContext) field_Query_anime_args(ctx context.Context, rawArgs 
 	return args, nil
 }
 
+func (ec *executionContext) field_Query_characterPageByAnimeId_args(ctx context.Context, rawArgs map[string]interface{}) (map[string]interface{}, error) {
+	var err error
+	args := map[string]interface{}{}
+	var arg0 string
+	if tmp, ok := rawArgs["animeId"]; ok {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("animeId"))
+		arg0, err = ec.unmarshalNID2string(ctx, tmp)
+		if err != nil {
+			return nil, err
+		}
+	}
+	args["animeId"] = arg0
+	var arg1 *int
+	if tmp, ok := rawArgs["page"]; ok {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("page"))
+		arg1, err = ec.unmarshalOInt2ᚖint(ctx, tmp)
+		if err != nil {
+			return nil, err
+		}
+	}
+	args["page"] = arg1
+	var arg2 *int
+	if tmp, ok := rawArgs["perPage"]; ok {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("perPage"))
+		arg2, err = ec.unmarshalOInt2ᚖint(ctx, tmp)
+		if err != nil {
+			return nil, err
+		}
+	}
+	args["perPage"] = arg2
+	var arg3 *model.CharacterRole
+	if tmp, ok := rawArgs["role"]; ok {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("role"))
+		arg3, err = ec.unmarshalOCharacterRole2ᚖgithubᚗcomᚋweebᚑvipᚋanimeᚑapiᚋgraphᚋmodelᚐCharacterRole(ctx, tmp)
+		if err != nil {
+			return nil, err
+		}
+	}
+	args["role"] = arg3
+	return args, nil
+}
+
 func (ec *executionContext) field_Query_charactersAndStaffByAnimeId_args(ctx context.Context, rawArgs map[string]interface{}) (map[string]interface{}, error) {
 	var err error
 	args := map[string]interface{}{}
@@ -2897,6 +3078,48 @@ func (ec *executionContext) field_Query_dbSearch_args(ctx context.Context, rawAr
 		}
 	}
 	args["searchQuery"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Query_episodePageByAnimeId_args(ctx context.Context, rawArgs map[string]interface{}) (map[string]interface{}, error) {
+	var err error
+	args := map[string]interface{}{}
+	var arg0 string
+	if tmp, ok := rawArgs["animeId"]; ok {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("animeId"))
+		arg0, err = ec.unmarshalNID2string(ctx, tmp)
+		if err != nil {
+			return nil, err
+		}
+	}
+	args["animeId"] = arg0
+	var arg1 *int
+	if tmp, ok := rawArgs["page"]; ok {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("page"))
+		arg1, err = ec.unmarshalOInt2ᚖint(ctx, tmp)
+		if err != nil {
+			return nil, err
+		}
+	}
+	args["page"] = arg1
+	var arg2 *int
+	if tmp, ok := rawArgs["perPage"]; ok {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("perPage"))
+		arg2, err = ec.unmarshalOInt2ᚖint(ctx, tmp)
+		if err != nil {
+			return nil, err
+		}
+	}
+	args["perPage"] = arg2
+	var arg3 *bool
+	if tmp, ok := rawArgs["newestFirst"]; ok {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("newestFirst"))
+		arg3, err = ec.unmarshalOBoolean2ᚖbool(ctx, tmp)
+		if err != nil {
+			return nil, err
+		}
+	}
+	args["newestFirst"] = arg3
 	return args, nil
 }
 
@@ -7105,6 +7328,188 @@ func (ec *executionContext) fieldContext_CharacterWithStaff_staff(ctx context.Co
 	return fc, nil
 }
 
+func (ec *executionContext) _CharacterWithStaffPage_characters(ctx context.Context, field graphql.CollectedField, obj *model.CharacterWithStaffPage) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_CharacterWithStaffPage_characters(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Characters, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.([]*model.CharacterWithStaff)
+	fc.Result = res
+	return ec.marshalNCharacterWithStaff2ᚕᚖgithubᚗcomᚋweebᚑvipᚋanimeᚑapiᚋgraphᚋmodelᚐCharacterWithStaffᚄ(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_CharacterWithStaffPage_characters(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "CharacterWithStaffPage",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "character":
+				return ec.fieldContext_CharacterWithStaff_character(ctx, field)
+			case "staff":
+				return ec.fieldContext_CharacterWithStaff_staff(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type CharacterWithStaff", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _CharacterWithStaffPage_total(ctx context.Context, field graphql.CollectedField, obj *model.CharacterWithStaffPage) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_CharacterWithStaffPage_total(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Total, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(int)
+	fc.Result = res
+	return ec.marshalNInt2int(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_CharacterWithStaffPage_total(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "CharacterWithStaffPage",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _CharacterWithStaffPage_page(ctx context.Context, field graphql.CollectedField, obj *model.CharacterWithStaffPage) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_CharacterWithStaffPage_page(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Page, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(int)
+	fc.Result = res
+	return ec.marshalNInt2int(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_CharacterWithStaffPage_page(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "CharacterWithStaffPage",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _CharacterWithStaffPage_perPage(ctx context.Context, field graphql.CollectedField, obj *model.CharacterWithStaffPage) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_CharacterWithStaffPage_perPage(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.PerPage, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(int)
+	fc.Result = res
+	return ec.marshalNInt2int(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_CharacterWithStaffPage_perPage(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "CharacterWithStaffPage",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Entity_findAnimeByID(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	fc, err := ec.fieldContext_Entity_findAnimeByID(ctx, field)
 	if err != nil {
@@ -8142,6 +8547,206 @@ func (ec *executionContext) fieldContext_EpisodeAirTime_streams(ctx context.Cont
 				return ec.fieldContext_StreamingPlatform_url(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type StreamingPlatform", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _EpisodePage_episodes(ctx context.Context, field graphql.CollectedField, obj *model.EpisodePage) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_EpisodePage_episodes(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Episodes, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.([]*model.Episode)
+	fc.Result = res
+	return ec.marshalNEpisode2ᚕᚖgithubᚗcomᚋweebᚑvipᚋanimeᚑapiᚋgraphᚋmodelᚐEpisodeᚄ(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_EpisodePage_episodes(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "EpisodePage",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "id":
+				return ec.fieldContext_Episode_id(ctx, field)
+			case "animeId":
+				return ec.fieldContext_Episode_animeId(ctx, field)
+			case "episodeNumber":
+				return ec.fieldContext_Episode_episodeNumber(ctx, field)
+			case "titleEn":
+				return ec.fieldContext_Episode_titleEn(ctx, field)
+			case "titleJp":
+				return ec.fieldContext_Episode_titleJp(ctx, field)
+			case "synopsis":
+				return ec.fieldContext_Episode_synopsis(ctx, field)
+			case "airDate":
+				return ec.fieldContext_Episode_airDate(ctx, field)
+			case "airTime":
+				return ec.fieldContext_Episode_airTime(ctx, field)
+			case "airTimes":
+				return ec.fieldContext_Episode_airTimes(ctx, field)
+			case "createdAt":
+				return ec.fieldContext_Episode_createdAt(ctx, field)
+			case "updatedAt":
+				return ec.fieldContext_Episode_updatedAt(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type Episode", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _EpisodePage_total(ctx context.Context, field graphql.CollectedField, obj *model.EpisodePage) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_EpisodePage_total(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Total, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(int)
+	fc.Result = res
+	return ec.marshalNInt2int(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_EpisodePage_total(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "EpisodePage",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _EpisodePage_page(ctx context.Context, field graphql.CollectedField, obj *model.EpisodePage) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_EpisodePage_page(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Page, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(int)
+	fc.Result = res
+	return ec.marshalNInt2int(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_EpisodePage_page(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "EpisodePage",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _EpisodePage_perPage(ctx context.Context, field graphql.CollectedField, obj *model.EpisodePage) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_EpisodePage_perPage(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.PerPage, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(int)
+	fc.Result = res
+	return ec.marshalNInt2int(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_EpisodePage_perPage(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "EpisodePage",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
 		},
 	}
 	return fc, nil
@@ -9383,6 +9988,71 @@ func (ec *executionContext) fieldContext_Query_episodesByAnimeId(ctx context.Con
 	return fc, nil
 }
 
+func (ec *executionContext) _Query_episodePageByAnimeId(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_Query_episodePageByAnimeId(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return ec.resolvers.Query().EpisodePageByAnimeID(rctx, fc.Args["animeId"].(string), fc.Args["page"].(*int), fc.Args["perPage"].(*int), fc.Args["newestFirst"].(*bool))
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(*model.EpisodePage)
+	fc.Result = res
+	return ec.marshalNEpisodePage2ᚖgithubᚗcomᚋweebᚑvipᚋanimeᚑapiᚋgraphᚋmodelᚐEpisodePage(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_Query_episodePageByAnimeId(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "episodes":
+				return ec.fieldContext_EpisodePage_episodes(ctx, field)
+			case "total":
+				return ec.fieldContext_EpisodePage_total(ctx, field)
+			case "page":
+				return ec.fieldContext_EpisodePage_page(ctx, field)
+			case "perPage":
+				return ec.fieldContext_EpisodePage_perPage(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type EpisodePage", field.Name)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Query_episodePageByAnimeId_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Query_currentlyAiring(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	fc, err := ec.fieldContext_Query_currentlyAiring(ctx, field)
 	if err != nil {
@@ -9819,6 +10489,71 @@ func (ec *executionContext) fieldContext_Query_charactersAndStaffByAnimeId(ctx c
 	}()
 	ctx = graphql.WithFieldContext(ctx, fc)
 	if fc.Args, err = ec.field_Query_charactersAndStaffByAnimeId_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_characterPageByAnimeId(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_Query_characterPageByAnimeId(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return ec.resolvers.Query().CharacterPageByAnimeID(rctx, fc.Args["animeId"].(string), fc.Args["page"].(*int), fc.Args["perPage"].(*int), fc.Args["role"].(*model.CharacterRole))
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(*model.CharacterWithStaffPage)
+	fc.Result = res
+	return ec.marshalNCharacterWithStaffPage2ᚖgithubᚗcomᚋweebᚑvipᚋanimeᚑapiᚋgraphᚋmodelᚐCharacterWithStaffPage(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_Query_characterPageByAnimeId(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "characters":
+				return ec.fieldContext_CharacterWithStaffPage_characters(ctx, field)
+			case "total":
+				return ec.fieldContext_CharacterWithStaffPage_total(ctx, field)
+			case "page":
+				return ec.fieldContext_CharacterWithStaffPage_page(ctx, field)
+			case "perPage":
+				return ec.fieldContext_CharacterWithStaffPage_perPage(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type CharacterWithStaffPage", field.Name)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Query_characterPageByAnimeId_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
 	}
@@ -15507,6 +16242,60 @@ func (ec *executionContext) _CharacterWithStaff(ctx context.Context, sel ast.Sel
 	return out
 }
 
+var characterWithStaffPageImplementors = []string{"CharacterWithStaffPage"}
+
+func (ec *executionContext) _CharacterWithStaffPage(ctx context.Context, sel ast.SelectionSet, obj *model.CharacterWithStaffPage) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, characterWithStaffPageImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("CharacterWithStaffPage")
+		case "characters":
+			out.Values[i] = ec._CharacterWithStaffPage_characters(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "total":
+			out.Values[i] = ec._CharacterWithStaffPage_total(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "page":
+			out.Values[i] = ec._CharacterWithStaffPage_page(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "perPage":
+			out.Values[i] = ec._CharacterWithStaffPage_perPage(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
 var entityImplementors = []string{"Entity"}
 
 func (ec *executionContext) _Entity(ctx context.Context, sel ast.SelectionSet) graphql.Marshaler {
@@ -15801,6 +16590,60 @@ func (ec *executionContext) _EpisodeAirTime(ctx context.Context, sel ast.Selecti
 	return out
 }
 
+var episodePageImplementors = []string{"EpisodePage"}
+
+func (ec *executionContext) _EpisodePage(ctx context.Context, sel ast.SelectionSet, obj *model.EpisodePage) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, episodePageImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("EpisodePage")
+		case "episodes":
+			out.Values[i] = ec._EpisodePage_episodes(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "total":
+			out.Values[i] = ec._EpisodePage_total(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "page":
+			out.Values[i] = ec._EpisodePage_page(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "perPage":
+			out.Values[i] = ec._EpisodePage_perPage(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
 var fanartImplementors = []string{"Fanart"}
 
 func (ec *executionContext) _Fanart(ctx context.Context, sel ast.SelectionSet, obj *model.Fanart) graphql.Marshaler {
@@ -16068,6 +16911,28 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 			}
 
 			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
+		case "episodePageByAnimeId":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Query_episodePageByAnimeId(ctx, field)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			rrm := func(ctx context.Context) graphql.Marshaler {
+				return ec.OperationContext.RootResolverMiddleware(ctx,
+					func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
 		case "currentlyAiring":
 			field := field
 
@@ -16135,6 +17000,28 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 					}
 				}()
 				res = ec._Query_charactersAndStaffByAnimeId(ctx, field)
+				return res
+			}
+
+			rrm := func(ctx context.Context) graphql.Marshaler {
+				return ec.OperationContext.RootResolverMiddleware(ctx,
+					func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
+		case "characterPageByAnimeId":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Query_characterPageByAnimeId(ctx, field)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
 				return res
 			}
 
@@ -17299,6 +18186,50 @@ func (ec *executionContext) marshalNBoolean2bool(ctx context.Context, sel ast.Se
 	return res
 }
 
+func (ec *executionContext) marshalNCharacterWithStaff2ᚕᚖgithubᚗcomᚋweebᚑvipᚋanimeᚑapiᚋgraphᚋmodelᚐCharacterWithStaffᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.CharacterWithStaff) graphql.Marshaler {
+	ret := make(graphql.Array, len(v))
+	var wg sync.WaitGroup
+	isLen1 := len(v) == 1
+	if !isLen1 {
+		wg.Add(len(v))
+	}
+	for i := range v {
+		i := i
+		fc := &graphql.FieldContext{
+			Index:  &i,
+			Result: &v[i],
+		}
+		ctx := graphql.WithFieldContext(ctx, fc)
+		f := func(i int) {
+			defer func() {
+				if r := recover(); r != nil {
+					ec.Error(ctx, ec.Recover(ctx, r))
+					ret = nil
+				}
+			}()
+			if !isLen1 {
+				defer wg.Done()
+			}
+			ret[i] = ec.marshalNCharacterWithStaff2ᚖgithubᚗcomᚋweebᚑvipᚋanimeᚑapiᚋgraphᚋmodelᚐCharacterWithStaff(ctx, sel, v[i])
+		}
+		if isLen1 {
+			f(i)
+		} else {
+			go f(i)
+		}
+
+	}
+	wg.Wait()
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
 func (ec *executionContext) marshalNCharacterWithStaff2ᚖgithubᚗcomᚋweebᚑvipᚋanimeᚑapiᚋgraphᚋmodelᚐCharacterWithStaff(ctx context.Context, sel ast.SelectionSet, v *model.CharacterWithStaff) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
@@ -17309,8 +18240,66 @@ func (ec *executionContext) marshalNCharacterWithStaff2ᚖgithubᚗcomᚋweebᚑ
 	return ec._CharacterWithStaff(ctx, sel, v)
 }
 
+func (ec *executionContext) marshalNCharacterWithStaffPage2githubᚗcomᚋweebᚑvipᚋanimeᚑapiᚋgraphᚋmodelᚐCharacterWithStaffPage(ctx context.Context, sel ast.SelectionSet, v model.CharacterWithStaffPage) graphql.Marshaler {
+	return ec._CharacterWithStaffPage(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNCharacterWithStaffPage2ᚖgithubᚗcomᚋweebᚑvipᚋanimeᚑapiᚋgraphᚋmodelᚐCharacterWithStaffPage(ctx context.Context, sel ast.SelectionSet, v *model.CharacterWithStaffPage) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._CharacterWithStaffPage(ctx, sel, v)
+}
+
 func (ec *executionContext) marshalNEpisode2githubᚗcomᚋweebᚑvipᚋanimeᚑapiᚋgraphᚋmodelᚐEpisode(ctx context.Context, sel ast.SelectionSet, v model.Episode) graphql.Marshaler {
 	return ec._Episode(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNEpisode2ᚕᚖgithubᚗcomᚋweebᚑvipᚋanimeᚑapiᚋgraphᚋmodelᚐEpisodeᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.Episode) graphql.Marshaler {
+	ret := make(graphql.Array, len(v))
+	var wg sync.WaitGroup
+	isLen1 := len(v) == 1
+	if !isLen1 {
+		wg.Add(len(v))
+	}
+	for i := range v {
+		i := i
+		fc := &graphql.FieldContext{
+			Index:  &i,
+			Result: &v[i],
+		}
+		ctx := graphql.WithFieldContext(ctx, fc)
+		f := func(i int) {
+			defer func() {
+				if r := recover(); r != nil {
+					ec.Error(ctx, ec.Recover(ctx, r))
+					ret = nil
+				}
+			}()
+			if !isLen1 {
+				defer wg.Done()
+			}
+			ret[i] = ec.marshalNEpisode2ᚖgithubᚗcomᚋweebᚑvipᚋanimeᚑapiᚋgraphᚋmodelᚐEpisode(ctx, sel, v[i])
+		}
+		if isLen1 {
+			f(i)
+		} else {
+			go f(i)
+		}
+
+	}
+	wg.Wait()
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
 }
 
 func (ec *executionContext) marshalNEpisode2ᚖgithubᚗcomᚋweebᚑvipᚋanimeᚑapiᚋgraphᚋmodelᚐEpisode(ctx context.Context, sel ast.SelectionSet, v *model.Episode) graphql.Marshaler {
@@ -17331,6 +18320,20 @@ func (ec *executionContext) marshalNEpisodeAirTime2ᚖgithubᚗcomᚋweebᚑvip�
 		return graphql.Null
 	}
 	return ec._EpisodeAirTime(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNEpisodePage2githubᚗcomᚋweebᚑvipᚋanimeᚑapiᚋgraphᚋmodelᚐEpisodePage(ctx context.Context, sel ast.SelectionSet, v model.EpisodePage) graphql.Marshaler {
+	return ec._EpisodePage(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNEpisodePage2ᚖgithubᚗcomᚋweebᚑvipᚋanimeᚑapiᚋgraphᚋmodelᚐEpisodePage(ctx context.Context, sel ast.SelectionSet, v *model.EpisodePage) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._EpisodePage(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalNFanart2ᚖgithubᚗcomᚋweebᚑvipᚋanimeᚑapiᚋgraphᚋmodelᚐFanart(ctx context.Context, sel ast.SelectionSet, v *model.Fanart) graphql.Marshaler {
@@ -18149,6 +19152,22 @@ func (ec *executionContext) marshalOBoolean2ᚖbool(ctx context.Context, sel ast
 	}
 	res := graphql.MarshalBoolean(*v)
 	return res
+}
+
+func (ec *executionContext) unmarshalOCharacterRole2ᚖgithubᚗcomᚋweebᚑvipᚋanimeᚑapiᚋgraphᚋmodelᚐCharacterRole(ctx context.Context, v interface{}) (*model.CharacterRole, error) {
+	if v == nil {
+		return nil, nil
+	}
+	var res = new(model.CharacterRole)
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalOCharacterRole2ᚖgithubᚗcomᚋweebᚑvipᚋanimeᚑapiᚋgraphᚋmodelᚐCharacterRole(ctx context.Context, sel ast.SelectionSet, v *model.CharacterRole) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return v
 }
 
 func (ec *executionContext) marshalOCharacterWithStaff2ᚕᚖgithubᚗcomᚋweebᚑvipᚋanimeᚑapiᚋgraphᚋmodelᚐCharacterWithStaffᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.CharacterWithStaff) graphql.Marshaler {

@@ -8,6 +8,7 @@ import (
 
 type AnimeCharacterStaffLinkImpl interface {
 	FindAnimeCharacterAndStaffByAnimeId(ctx context.Context, animeId string) ([]*anime_character_staff_link.AnimeCharacterWithStaff, error)
+	FindAnimeCharacterPageByAnimeId(ctx context.Context, animeId string, role anime_character_staff_link.RoleFilter, offset int, limit int) ([]*anime_character_staff_link.AnimeCharacterWithStaff, int64, error)
 	FindCharactersByStaffId(ctx context.Context, staffId string) ([]*anime_character.AnimeCharacter, error)
 }
 
@@ -27,6 +28,11 @@ func (a *AnimeCharacterStaffLinkService) FindAnimeCharacterAndStaffByAnimeId(ctx
 		return nil, err
 	}
 	return animeCharacters, nil
+}
+
+// FindAnimeCharacterPageByAnimeId is one page of the cast, in reading order.
+func (a *AnimeCharacterStaffLinkService) FindAnimeCharacterPageByAnimeId(ctx context.Context, animeId string, role anime_character_staff_link.RoleFilter, offset int, limit int) ([]*anime_character_staff_link.AnimeCharacterWithStaff, int64, error) {
+	return a.Repository.FindAnimeCharacterPageByAnimeId(ctx, animeId, role, offset, limit)
 }
 
 func (a *AnimeCharacterStaffLinkService) FindCharactersByStaffId(ctx context.Context, staffId string) ([]*anime_character.AnimeCharacter, error) {

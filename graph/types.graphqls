@@ -585,3 +585,30 @@ type CharacterWithStaff {
     "The staff member associated with the character"
     staff: [AnimeStaff!]
 }
+"Which importance bucket a cast page is narrowed to."
+enum CharacterRole {
+    ALL
+    "Main characters and protagonists"
+    MAIN
+    SUPPORTING
+    "Everyone who is neither main nor supporting"
+    MINOR
+}
+
+"One page of an anime's cast."
+type CharacterWithStaffPage {
+    characters: [CharacterWithStaff!]!
+    "How many characters match, across every page"
+    total: Int!
+    page: Int!
+    perPage: Int!
+}
+
+"One page of an anime's episodes."
+type EpisodePage {
+    episodes: [Episode!]!
+    "How many episodes the anime has, across every page"
+    total: Int!
+    page: Int!
+    perPage: Int!
+}
