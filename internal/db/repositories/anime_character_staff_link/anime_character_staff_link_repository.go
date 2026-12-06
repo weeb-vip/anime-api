@@ -21,6 +21,7 @@ func (AnimeCharacterWithStaff) TableName() string {
 
 type AnimeCharacterStaffLinkRepositoryImpl interface {
 	FindAnimeCharacterAndStaffByAnimeId(ctx context.Context, animeId string) ([]*AnimeCharacterWithStaff, error)
+	FindAnimeCharacterPageByAnimeId(ctx context.Context, animeId string, role RoleFilter, offset int, limit int) ([]*AnimeCharacterWithStaff, int64, error)
 	FindCharactersByStaffId(ctx context.Context, staffId string) ([]*anime_character.AnimeCharacter, error)
 }
 

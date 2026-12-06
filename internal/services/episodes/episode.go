@@ -9,6 +9,7 @@ import (
 type AnimeEpisodeServiceImpl interface {
 	GetEpisodesByAnimeID(ctx context.Context, animeID string) ([]*animeEpisode.AnimeEpisode, error)
 	GetNextEpisode(ctx context.Context, animeID string) (*animeEpisode.AnimeEpisode, error)
+	GetEpisodePageByAnimeID(ctx context.Context, animeID string, newestFirst bool, offset int, limit int) ([]*animeEpisode.AnimeEpisode, int64, error)
 }
 
 type AnimeEpisodeService struct {
@@ -23,6 +24,11 @@ func NewAnimeEpisodeService(repository animeEpisode.AnimeEpisodeRepositoryImpl) 
 
 func (a *AnimeEpisodeService) GetEpisodesByAnimeID(ctx context.Context, animeID string) ([]*animeEpisode.AnimeEpisode, error) {
 	return a.Repository.FindByAnimeID(ctx, animeID)
+}
+
+// GetEpisodePageByAnimeID is one page of an anime's episodes.
+func (a *AnimeEpisodeService) GetEpisodePageByAnimeID(ctx context.Context, animeID string, newestFirst bool, offset int, limit int) ([]*animeEpisode.AnimeEpisode, int64, error) {
+	return a.Repository.FindPageByAnimeID(ctx, animeID, newestFirst, offset, limit)
 }
 
 func (a *AnimeEpisodeService) GetNextEpisode(ctx context.Context, animeID string) (*animeEpisode.AnimeEpisode, error) {

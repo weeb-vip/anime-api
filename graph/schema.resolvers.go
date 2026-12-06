@@ -63,6 +63,11 @@ func (r *queryResolver) EpisodesByAnimeID(ctx context.Context, animeID string) (
 	return resolvers.EpisodesByAnimeID(ctx, r.AnimeEpisodeService, animeID)
 }
 
+// EpisodePageByAnimeID is the resolver for the episodePageByAnimeId field.
+func (r *queryResolver) EpisodePageByAnimeID(ctx context.Context, animeID string, page *int, perPage *int, newestFirst *bool) (*model.EpisodePage, error) {
+	return resolvers.EpisodePageByAnimeID(ctx, r.AnimeEpisodeService, animeID, page, perPage, newestFirst)
+}
+
 // CurrentlyAiring is the resolver for the currentlyAiring field.
 func (r *queryResolver) CurrentlyAiring(ctx context.Context, input *model.CurrentlyAiringInput, limit *int) ([]*model.Anime, error) {
 	return resolvers.CurrentlyAiring(ctx, r.AnimeService, input, limit, r.CacheService)
@@ -81,6 +86,11 @@ func (r *queryResolver) AnimeBySeasonAndYear(ctx context.Context, seasonName str
 // CharactersAndStaffByAnimeID is the resolver for the charactersAndStaffByAnimeId field.
 func (r *queryResolver) CharactersAndStaffByAnimeID(ctx context.Context, animeID string) ([]*model.CharacterWithStaff, error) {
 	return resolvers.CharactersAndStaffByAnimeID(ctx, r.AnimeCharacterWithStaffLinkService, animeID)
+}
+
+// CharacterPageByAnimeID is the resolver for the characterPageByAnimeId field.
+func (r *queryResolver) CharacterPageByAnimeID(ctx context.Context, animeID string, page *int, perPage *int, role *model.CharacterRole) (*model.CharacterWithStaffPage, error) {
+	return resolvers.CharacterPageByAnimeID(ctx, r.AnimeCharacterWithStaffLinkService, animeID, page, perPage, role)
 }
 
 // Staff is the resolver for the staff field.

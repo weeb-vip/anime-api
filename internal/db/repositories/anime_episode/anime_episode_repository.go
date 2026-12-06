@@ -14,6 +14,7 @@ type AnimeEpisodeRepositoryImpl interface {
 	Upsert(ctx context.Context, anime *AnimeEpisode) error
 	Delete(ctx context.Context, anime *AnimeEpisode) error
 	FindByAnimeID(ctx context.Context, animeID string) ([]*AnimeEpisode, error)
+	FindPageByAnimeID(ctx context.Context, animeID string, newestFirst bool, offset int, limit int) ([]*AnimeEpisode, int64, error)
 }
 
 type AnimeEpisodeRepository struct {

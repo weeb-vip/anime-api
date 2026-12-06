@@ -37,6 +37,12 @@ type Query {
     episode(id: ID!): Episode!
     "Get episodes by anime ID"
     episodesByAnimeId(animeId: ID!): [Episode!]
+    """
+    One page of an anime's episodes, by episode number. For a long-running
+    series, where the full list runs to over a thousand episodes. page starts
+    at 1; perPage is capped at 100.
+    """
+    episodePageByAnimeId(animeId: ID!, page: Int = 1, perPage: Int = 24, newestFirst: Boolean = false): EpisodePage!
     "Get currently airing anime"
     currentlyAiring(input: CurrentlyAiringInput, limit: Int): [Anime!]
     "Get anime by season and year"
@@ -45,6 +51,13 @@ type Query {
     animeBySeasonAndYear(seasonName: String!, year: Int!, limit: Int): [Anime!]
     "characters and staff by anime ID"
     charactersAndStaffByAnimeId(animeId: ID!): [CharacterWithStaff!]
+    """
+    One page of an anime's cast, in reading order: main characters first, then
+    supporting, then the rest, by name within each; each character's voice
+    actors with the original (Japanese) cast first. role narrows it to one of
+    those buckets. page starts at 1; perPage is capped at 100.
+    """
+    characterPageByAnimeId(animeId: ID!, page: Int = 1, perPage: Int = 24, role: CharacterRole = ALL): CharacterWithStaffPage!
     "Get a staff member (voice actor) by ID. Null when no staff member has that id."
     staff(id: ID!): AnimeStaff
     "Look a staff member up by their public URL slug. Null when no one claims it."
