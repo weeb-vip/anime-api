@@ -198,6 +198,11 @@ func (r *workResolver) Adaptations(ctx context.Context, obj *model.Work, limit *
 	return resolvers.AdaptationsForWork(ctx, r.AnimeService, obj, limit)
 }
 
+// CharacterPage is the resolver for the characterPage field.
+func (r *workResolver) CharacterPage(ctx context.Context, obj *model.Work, page *int, perPage *int, role *model.CharacterRole) (*model.CharacterWithStaffPage, error) {
+	return resolvers.CharacterPageByWorkID(ctx, r.AnimeCharacterWithStaffLinkService, obj, page, perPage, role)
+}
+
 // Anime returns generated.AnimeResolver implementation.
 func (r *Resolver) Anime() generated.AnimeResolver { return &animeResolver{r} }
 

@@ -265,7 +265,7 @@ type CharacterWithStaff struct {
 	Staff []*AnimeStaff `json:"staff,omitempty"`
 }
 
-// One page of an anime's cast.
+// One page of an anime's cast, or of a work's characters.
 type CharacterWithStaffPage struct {
 	Characters []*CharacterWithStaff `json:"characters"`
 	// How many characters match, across every page
@@ -429,8 +429,19 @@ type Work struct {
 	// not a missing relation -- a page rendering this needs a real empty state
 	// rather than an apology.
 	Adaptations []*Anime `json:"adaptations,omitempty"`
-	CreatedAt   string   `json:"createdAt"`
-	UpdatedAt   string   `json:"updatedAt"`
+	// One page of this work's characters, in reading order: main characters
+	// first, then supporting, then the rest, by name within each. role narrows it
+	// to one of those buckets, and each character's role is the one it has in
+	// this work. page starts at 1; perPage is capped at 100.
+	//
+	// The same characters an anime adapted from the work lists: a character is
+	// one row shared by every title it appears in. staff is always empty -- a
+	// manga has no voice actors.
+	//
+	// Nullable so a failure here leaves the rest of the work page intact.
+	CharacterPage *CharacterWithStaffPage `json:"characterPage,omitempty"`
+	CreatedAt     string                  `json:"createdAt"`
+	UpdatedAt     string                  `json:"updatedAt"`
 }
 
 func (Work) IsEntity() {}

@@ -2,11 +2,11 @@ package anime_character_staff_link
 
 import (
 	"context"
-	"time"
 	"github.com/weeb-vip/anime-api/internal/db"
 	"github.com/weeb-vip/anime-api/internal/db/repositories/anime_character"
 	"github.com/weeb-vip/anime-api/internal/db/repositories/anime_staff"
 	"github.com/weeb-vip/anime-api/metrics"
+	"time"
 )
 
 type AnimeCharacterWithStaff struct {
@@ -23,6 +23,7 @@ type AnimeCharacterStaffLinkRepositoryImpl interface {
 	FindAnimeCharacterAndStaffByAnimeId(ctx context.Context, animeId string) ([]*AnimeCharacterWithStaff, error)
 	FindAnimeCharacterPageByAnimeId(ctx context.Context, animeId string, role RoleFilter, offset int, limit int) ([]*AnimeCharacterWithStaff, int64, error)
 	FindCharactersByStaffId(ctx context.Context, staffId string) ([]*anime_character.AnimeCharacter, error)
+	FindCharacterPageByWorkId(ctx context.Context, workId string, role RoleFilter, offset int, limit int) ([]*AnimeCharacterWithStaff, int64, error)
 }
 
 type AnimeCharacterStaffLinkRepository struct {
@@ -33,67 +34,58 @@ func NewAnimeCharacterStaffLinkRepository(db *db.DB) AnimeCharacterStaffLinkRepo
 	return &AnimeCharacterStaffLinkRepository{db: db}
 }
 
+// FindAnimeCharacterAndStaffByAnimeId returns an anime's whole cast with each
+// character's voice actors: the page query with no page. It goes through
+// anime_character_anime_link, falling back to anime_character.anime_id for an
+// anime whose links have not synced -- see FindAnimeCharacterPageByAnimeId.
 func (a *AnimeCharacterStaffLinkRepository) FindAnimeCharacterAndStaffByAnimeId(ctx context.Context, animeId string) ([]*AnimeCharacterWithStaff, error) {
 	startTime := time.Now()
-
-	type joinResult struct {
-		CharacterID            string
-		CharacterName          string
-		CharacterRole          string
-		CharacterImage         string
-		StaffID                string
-		StaffURLSlug           *string
-		GivenName              string
-		FamilyName             string
-		StaffImage             string
-		Language               string
-		Birthday               string
-		BirthPlace             string
-		BloodType              string
-		Hobbies                string
-		Summary                string
-		CharacterWeight        string
-		CharacterHeight        string
-		CharacterBirthday      string
-		CharacterZodiac        string
-		CharacterGender        string
-		CharacterMartialStatus string
-		CharacterTitle         string
-		CharacterSummary       string
+	result, _, err := a.animeCastPage(ctx, animeId, RoleAll, 0, -1)
+	if err != nil {
+		metrics.GetAppMetrics().DatabaseSince(startTime, "anime_character_staff_link", metrics.MethodSelect, metrics.Error)
+		return nil, err
 	}
+	metrics.GetAppMetrics().DatabaseSince(startTime, "anime_character_staff_link", metrics.MethodSelect, metrics.Success)
+	return result, nil
+}
 
-	var rows []joinResult
+// FindCharactersByStaffId returns every character this staff member is linked
+// to, once per anime they played it in, across every anime.
+//
+// anime_staff is deduplicated on (given_name, family_name) by the scraper and
+// carries no anime_id, so one row is one real person and this join is the whole
+// of their credited work -- no cross-anime name matching needed.
+//
+// Which anime a credit belongs to: the scraper hangs voice actors off its
+// per-anime character row, so a character's own anime_id is normally the anime
+// of the credit, and that row is returned once. A character that is now
+// shared across titles can have no anime_id of its own (” downstream for one
+// first seen in a manga); such a row is returned once per anime it is linked
+// to through anime_character_anime_link. Either way the returned character's
+// AnimeID is the anime of that credit, and its Role the role the link gives
+// it there when there is a link.
+//
+// Ordered by the anime's start date, newest first, with undated anime last.
+func (a *AnimeCharacterStaffLinkRepository) FindCharactersByStaffId(ctx context.Context, staffId string) ([]*anime_character.AnimeCharacter, error) {
+	startTime := time.Now()
 
+	type creditRow struct {
+		anime_character.AnimeCharacter
+		CreditAnimeID *string
+		CreditRole    *string
+	}
+	var rows []creditRow
+
+	const ownAnime = "NULLIF(anime_character.anime_id, '')"
 	err := a.db.DB.WithContext(ctx).
 		Table("anime_character_staff_link").
-		Select(`
-			anime_character.id as character_id,
-			anime_character.name as character_name,
-			anime_character.role as character_role,
-			anime_character.image as character_image,
-			anime_character.weight as character_weight,
-			anime_character.height as character_height,
-			anime_character.birthday as character_birthday,
-			anime_character.zodiac as character_zodiac,
-			anime_character.gender as character_gender,
-			anime_character.martial_status as character_martial_status,
-			anime_character.title as character_title,
-			anime_character.summary as character_summary,
-			anime_staff.id as staff_id,
-			anime_staff.url_slug as staff_url_slug,
-			anime_staff.given_name,
-			anime_staff.family_name,
-			anime_staff.image as staff_image,
-			anime_staff.language as language,
-			anime_staff.birthday as birthday,
-			anime_staff.birth_place as birth_place,
-			anime_staff.blood_type as blood_type,
-			anime_staff.hobbies as hobbies,
-			anime_staff.summary as summary
-		`).
+		Select("anime_character.*, COALESCE("+ownAnime+", al.anime_id) AS credit_anime_id, al.role AS credit_role").
 		Joins("JOIN anime_character ON anime_character.id = anime_character_staff_link.character_id").
-		Joins("JOIN anime_staff ON anime_staff.id = anime_character_staff_link.staff_id").
-		Where("anime_character.anime_id = ?", animeId).
+		Joins("LEFT JOIN anime_character_anime_link al ON al.character_id = anime_character.id AND ("+ownAnime+" IS NULL OR al.anime_id = anime_character.anime_id)").
+		Joins("LEFT JOIN anime ON anime.id = COALESCE("+ownAnime+", al.anime_id)").
+		Where("anime_character_staff_link.staff_id = ?", staffId).
+		Order("anime.start_date IS NULL, anime.start_date DESC").
+		Order("anime_character.name ASC").
 		Scan(&rows).Error
 
 	if err != nil {
@@ -101,82 +93,17 @@ func (a *AnimeCharacterStaffLinkRepository) FindAnimeCharacterAndStaffByAnimeId(
 		return nil, err
 	}
 
-	// Group by character ID
-	characterMap := make(map[string]*AnimeCharacterWithStaff)
-	for _, row := range rows {
-		if _, exists := characterMap[row.CharacterID]; !exists {
-			characterMap[row.CharacterID] = &AnimeCharacterWithStaff{
-				AnimeCharacter: anime_character.AnimeCharacter{
-					ID:            row.CharacterID,
-					Name:          row.CharacterName,
-					Role:          row.CharacterRole,
-					Image:         row.CharacterImage,
-					Weight:        row.CharacterWeight,
-					Height:        row.CharacterHeight,
-					Birthday:      row.CharacterBirthday,
-					Zodiac:        row.CharacterZodiac,
-					Gender:        row.CharacterGender,
-					MartialStatus: row.CharacterMartialStatus,
-					Title:         row.CharacterTitle,
-					Summary:       row.CharacterSummary,
-				},
-				VoiceActors: []anime_staff.AnimeStaff{},
-			}
+	characters := make([]*anime_character.AnimeCharacter, 0, len(rows))
+	for i := range rows {
+		character := rows[i].AnimeCharacter
+		character.AnimeID = ""
+		if rows[i].CreditAnimeID != nil {
+			character.AnimeID = *rows[i].CreditAnimeID
 		}
-
-		characterMap[row.CharacterID].VoiceActors = append(characterMap[row.CharacterID].VoiceActors, anime_staff.AnimeStaff{
-			ID:         row.StaffID,
-			URLSlug:    row.StaffURLSlug,
-			GivenName:  row.GivenName,
-			FamilyName: row.FamilyName,
-			Image:      row.StaffImage,
-			Language:   row.Language,
-			Birthday:   row.Birthday,
-			BirthPlace: row.BirthPlace,
-			BloodType:  row.BloodType,
-			Hobbies:    row.Hobbies,
-			Summary:    row.Summary,
-		})
-	}
-
-	var result []*AnimeCharacterWithStaff
-	for _, char := range characterMap {
-		result = append(result, char)
-	}
-
-	metrics.GetAppMetrics().DatabaseSince(startTime, "anime_character_staff_link", metrics.MethodSelect, metrics.Success)
-	return result, nil
-}
-
-
-// FindCharactersByStaffId returns every character this staff member is linked
-// to, across every anime.
-//
-// anime_staff is deduplicated on (given_name, family_name) by the scraper and
-// carries no anime_id, so one row is one real person and this join is the whole
-// of their credited work -- no cross-anime name matching needed.
-//
-// Ordered by the anime's start date, newest first. MySQL sorts NULL first on
-// ASC and last on DESC, so undated anime land at the end of the DESC ordering
-// on their own; the explicit IS NULL key keeps that true if the direction ever
-// changes.
-func (a *AnimeCharacterStaffLinkRepository) FindCharactersByStaffId(ctx context.Context, staffId string) ([]*anime_character.AnimeCharacter, error) {
-	startTime := time.Now()
-
-	var characters []*anime_character.AnimeCharacter
-
-	err := a.db.DB.WithContext(ctx).
-		Table("anime_character_staff_link").
-		Select("anime_character.*").
-		Joins("JOIN anime_character ON anime_character.id = anime_character_staff_link.character_id").
-		Joins("LEFT JOIN anime ON anime.id = anime_character.anime_id").
-		Where("anime_character_staff_link.staff_id = ?", staffId).
-		Order("anime.start_date IS NULL, anime.start_date DESC").
-		Find(&characters).Error
-
-	if err != nil {
-		metrics.GetAppMetrics().DatabaseSince(startTime, "anime_character_staff_link", metrics.MethodSelect, metrics.Error)
-		return nil, err
+		if rows[i].CreditRole != nil && *rows[i].CreditRole != "" {
+			character.Role = *rows[i].CreditRole
+		}
+		characters = append(characters, &character)
 	}
 
 	metrics.GetAppMetrics().DatabaseSince(startTime, "anime_character_staff_link", metrics.MethodSelect, metrics.Success)

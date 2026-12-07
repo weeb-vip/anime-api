@@ -74,14 +74,17 @@ jobs:
             SELECT count(*) INTO n FROM information_schema.tables
               WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
                 AND table_name <> 'schema_migrations';
-            IF n <> 15 THEN
-              RAISE EXCEPTION 'expected 15 tables, found %', n;
+            -- 17 since 000069: anime_character_anime_link, work_character_link.
+            IF n <> 17 THEN
+              RAISE EXCEPTION 'expected 17 tables, found %', n;
             END IF;
 
             SELECT count(*) INTO n FROM information_schema.columns
               WHERE table_schema = 'public' AND table_name <> 'schema_migrations';
-            IF n <> 181 THEN
-              RAISE EXCEPTION 'expected 181 columns, found %', n;
+            -- 196 since 000069: anime_character.mal_character_id, plus seven
+            -- in each of the two link tables.
+            IF n <> 196 THEN
+              RAISE EXCEPTION 'expected 196 columns, found %', n;
             END IF;
 
             -- Three episode-count triggers plus ten updated_at triggers.
