@@ -1,14 +1,16 @@
 package anime_tag
 
 import (
+	"context"
+
 	"github.com/weeb-vip/anime-api/internal/db"
 )
 
 type AnimeTagRepositoryImpl interface {
 	SetTagsForAnime(animeID string, tagIDs []int64) error
 	GetTagIDsForAnime(animeID string) ([]int64, error)
-	GetTagNamesForAnime(animeID string) ([]string, error)
-	GetTagNamesForAnimeIDs(animeIDs []string) (map[string][]string, error)
+	GetTagNamesForAnime(ctx context.Context, animeID string) ([]string, error)
+	GetTagNamesForAnimeIDs(ctx context.Context, animeIDs []string) (map[string][]string, error)
 	AddTagToAnime(animeID string, tagID int64) error
 	RemoveTagFromAnime(animeID string, tagID int64) error
 	DeleteAllTagsForAnime(animeID string) error
@@ -83,9 +85,9 @@ func (r *AnimeTagRepository) DeleteAllTagsForAnime(animeID string) error {
 }
 
 // GetTagNamesForAnime returns all tag names associated with an anime
-func (r *AnimeTagRepository) GetTagNamesForAnime(animeID string) ([]string, error) {
+func (r *AnimeTagRepository) GetTagNamesForAnime(ctx context.Context, animeID string) ([]string, error) {
 	var tagNames []string
-	err := r.db.DB.Table("anime_tags").
+	err := r.db.DB.WithContext(ctx).Table("anime_tags").
 		Select("tags.name").
 		Joins("JOIN tags ON tags.id = anime_tags.tag_id").
 		Where("anime_tags.anime_id = ?", animeID).
@@ -103,13 +105,13 @@ type AnimeTagName struct {
 }
 
 // GetTagNamesForAnimeIDs returns a map of anime ID to tag names for multiple anime
-func (r *AnimeTagRepository) GetTagNamesForAnimeIDs(animeIDs []string) (map[string][]string, error) {
+func (r *AnimeTagRepository) GetTagNamesForAnimeIDs(ctx context.Context, animeIDs []string) (map[string][]string, error) {
 	if len(animeIDs) == 0 {
 		return make(map[string][]string), nil
 	}
 
 	var results []AnimeTagName
-	err := r.db.DB.Table("anime_tags").
+	err := r.db.DB.WithContext(ctx).Table("anime_tags").
 		Select("anime_tags.anime_id, tags.name").
 		Joins("JOIN tags ON tags.id = anime_tags.tag_id").
 		Where("anime_tags.anime_id IN ?", animeIDs).

@@ -23,6 +23,10 @@ const (
 	callbackAfterUpdate  = "tracing:after_update"
 	callbackBeforeDelete = "tracing:before_delete"
 	callbackAfterDelete  = "tracing:after_delete"
+	callbackBeforeRow    = "tracing:before_row"
+	callbackAfterRow     = "tracing:after_row"
+	callbackBeforeRaw    = "tracing:before_raw"
+	callbackAfterRaw     = "tracing:after_raw"
 
 	spanKey               = "gorm:span"
 	connectionStartTimeKey = "gorm:connection_start_time"
@@ -50,6 +54,14 @@ func (tp *TracingPlugin) Initialize(db *gorm.DB) error {
 	// Register callbacks for Delete operations
 	db.Callback().Delete().Before("gorm:delete").Register(callbackBeforeDelete, tp.beforeDelete)
 	db.Callback().Delete().After("gorm:delete").Register(callbackAfterDelete, tp.afterDelete)
+
+	// Row covers Scan, Rows, Row and Pluck into non-model targets -- including
+	// every Raw(...).Scan(...). Raw covers Exec. Without these two, a resolver
+	// built on Raw SQL shows up in a trace as a long bar with nothing under it.
+	db.Callback().Row().Before("gorm:row").Register(callbackBeforeRow, tp.beforeRow)
+	db.Callback().Row().After("gorm:row").Register(callbackAfterRow, tp.afterRow)
+	db.Callback().Raw().Before("gorm:raw").Register(callbackBeforeRaw, tp.beforeRaw)
+	db.Callback().Raw().After("gorm:raw").Register(callbackAfterRaw, tp.afterRaw)
 
 	return nil
 }
@@ -86,6 +98,22 @@ func (tp *TracingPlugin) afterDelete(db *gorm.DB) {
 	tp.after(db)
 }
 
+func (tp *TracingPlugin) beforeRow(db *gorm.DB) {
+	tp.before(db, "SELECT")
+}
+
+func (tp *TracingPlugin) afterRow(db *gorm.DB) {
+	tp.after(db)
+}
+
+func (tp *TracingPlugin) beforeRaw(db *gorm.DB) {
+	tp.before(db, "EXEC")
+}
+
+func (tp *TracingPlugin) afterRaw(db *gorm.DB) {
+	tp.after(db)
+}
+
 func (tp *TracingPlugin) before(db *gorm.DB, operation string) {
 	ctx := db.Statement.Context
 	if ctx == nil {
@@ -115,7 +143,7 @@ func (tp *TracingPlugin) before(db *gorm.DB, operation string) {
 	// Use the existing context to create a child span
 	newCtx, span := tracer.Start(ctx, spanName,
 		trace.WithAttributes(
-			attribute.String("db.system", "mysql"),
+			attribute.String("db.system", "postgresql"),
 			attribute.String("db.operation", operation),
 			attribute.String("db.table", db.Statement.Table),
 			attribute.Int("db.connection_pool.max_open", poolStats.MaxOpenConnections),
@@ -182,7 +210,7 @@ func (tp *TracingPlugin) after(db *gorm.DB) {
 	if db.Statement != nil {
 		span.SetAttributes(
 			attribute.Int64("db.rows_affected", db.RowsAffected),
-			attribute.String("db.operation.name", db.Statement.Table+"."+db.Statement.SQL.String()[:20]),
+			attribute.String("db.operation.name", db.Statement.Table+"."+sqlPrefix(db.Statement.SQL.String(), 20)),
 		)
 	}
 
@@ -195,4 +223,12 @@ func (tp *TracingPlugin) after(db *gorm.DB) {
 	}
 
 	span.End()
+}
+// sqlPrefix is the first n bytes of a statement, or all of it when shorter.
+// Slicing directly panics on a short statement such as "SELECT 1".
+func sqlPrefix(sql string, n int) string {
+	if len(sql) <= n {
+		return sql
+	}
+	return sql[:n]
 }

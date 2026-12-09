@@ -1,6 +1,7 @@
 package anime_tag_test
 
 import (
+	"context"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -249,7 +250,7 @@ func TestAnimeTagRepository_GetTagNamesForAnime(t *testing.T) {
 	require.NoError(t, err)
 
 	t.Run("GetTagNamesForAnime_ReturnsTags", func(t *testing.T) {
-		tagNames, err := animeTagRepo.GetTagNamesForAnime("test-anime-tag-004")
+		tagNames, err := animeTagRepo.GetTagNamesForAnime(context.Background(), "test-anime-tag-004")
 		require.NoError(t, err)
 		assert.Len(t, tagNames, 2)
 		assert.Contains(t, tagNames, "test-tag-action")
@@ -257,7 +258,7 @@ func TestAnimeTagRepository_GetTagNamesForAnime(t *testing.T) {
 	})
 
 	t.Run("GetTagNamesForAnime_EmptyForNonExistent", func(t *testing.T) {
-		tagNames, err := animeTagRepo.GetTagNamesForAnime("non-existent-anime-id")
+		tagNames, err := animeTagRepo.GetTagNamesForAnime(context.Background(), "non-existent-anime-id")
 		require.NoError(t, err)
 		assert.Len(t, tagNames, 0)
 	})
@@ -267,7 +268,7 @@ func TestAnimeTagRepository_GetTagNamesForAnime(t *testing.T) {
 		err := animeTagRepo.DeleteAllTagsForAnime("test-anime-tag-004")
 		require.NoError(t, err)
 
-		tagNames, err := animeTagRepo.GetTagNamesForAnime("test-anime-tag-004")
+		tagNames, err := animeTagRepo.GetTagNamesForAnime(context.Background(), "test-anime-tag-004")
 		require.NoError(t, err)
 		assert.Len(t, tagNames, 0)
 	})
@@ -313,7 +314,7 @@ func TestAnimeTagRepository_GetTagNamesForAnimeIDs(t *testing.T) {
 
 	t.Run("GetTagNamesForAnimeIDs_ReturnsAllTags", func(t *testing.T) {
 		animeIDs := []string{"test-anime-tag-005", "test-anime-tag-006", "test-anime-tag-007"}
-		tagMap, err := animeTagRepo.GetTagNamesForAnimeIDs(animeIDs)
+		tagMap, err := animeTagRepo.GetTagNamesForAnimeIDs(context.Background(), animeIDs)
 		require.NoError(t, err)
 
 		// Check anime 005 tags
@@ -330,14 +331,14 @@ func TestAnimeTagRepository_GetTagNamesForAnimeIDs(t *testing.T) {
 	})
 
 	t.Run("GetTagNamesForAnimeIDs_EmptyInput", func(t *testing.T) {
-		tagMap, err := animeTagRepo.GetTagNamesForAnimeIDs([]string{})
+		tagMap, err := animeTagRepo.GetTagNamesForAnimeIDs(context.Background(), []string{})
 		require.NoError(t, err)
 		assert.Len(t, tagMap, 0)
 	})
 
 	t.Run("GetTagNamesForAnimeIDs_NonExistentAnime", func(t *testing.T) {
 		animeIDs := []string{"non-existent-1", "non-existent-2"}
-		tagMap, err := animeTagRepo.GetTagNamesForAnimeIDs(animeIDs)
+		tagMap, err := animeTagRepo.GetTagNamesForAnimeIDs(context.Background(), animeIDs)
 		require.NoError(t, err)
 		assert.Len(t, tagMap, 0)
 	})

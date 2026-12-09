@@ -1,11 +1,13 @@
 package anime_streaming_platform
 
 import (
+	"context"
+
 	"github.com/weeb-vip/anime-api/internal/db"
 )
 
 type AnimeStreamingPlatformRepositoryImpl interface {
-	FindByAnimeID(animeID string) ([]AnimeStreamingPlatform, error)
+	FindByAnimeID(ctx context.Context, animeID string) ([]AnimeStreamingPlatform, error)
 }
 
 type AnimeStreamingPlatformRepository struct {
@@ -16,8 +18,8 @@ func NewAnimeStreamingPlatformRepository(db *db.DB) AnimeStreamingPlatformReposi
 	return &AnimeStreamingPlatformRepository{db: db}
 }
 
-func (r *AnimeStreamingPlatformRepository) FindByAnimeID(animeID string) ([]AnimeStreamingPlatform, error) {
+func (r *AnimeStreamingPlatformRepository) FindByAnimeID(ctx context.Context, animeID string) ([]AnimeStreamingPlatform, error) {
 	var platforms []AnimeStreamingPlatform
-	err := r.db.DB.Where("anime_id = ?", animeID).Find(&platforms).Error
+	err := r.db.DB.WithContext(ctx).Where("anime_id = ?", animeID).Find(&platforms).Error
 	return platforms, err
 }
