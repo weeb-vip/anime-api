@@ -27,7 +27,7 @@ func (r *animeResolver) Tags(ctx context.Context, obj *model.Anime) ([]string, e
 	}
 
 	// Fetch tags from the anime_tags junction table
-	tags, err := r.AnimeTagRepository.GetTagNamesForAnime(obj.ID)
+	tags, err := r.AnimeTagRepository.GetTagNamesForAnime(ctx, obj.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -57,7 +57,7 @@ func (r *animeResolver) ScheduleInfo(ctx context.Context, obj *model.Anime) (*mo
 	if r.AnimeScheduleRepository == nil {
 		return nil, nil
 	}
-	schedule, err := r.AnimeScheduleRepository.FindByAnimeID(obj.ID)
+	schedule, err := r.AnimeScheduleRepository.FindByAnimeID(ctx, obj.ID)
 	if err != nil {
 		return nil, nil // Not found is not an error
 	}
@@ -77,7 +77,7 @@ func (r *animeResolver) StreamingPlatforms(ctx context.Context, obj *model.Anime
 	if r.AnimeStreamingPlatformRepository == nil {
 		return nil, nil
 	}
-	platforms, err := r.AnimeStreamingPlatformRepository.FindByAnimeID(obj.ID)
+	platforms, err := r.AnimeStreamingPlatformRepository.FindByAnimeID(ctx, obj.ID)
 	if err != nil {
 		return nil, nil
 	}
@@ -97,7 +97,7 @@ func (r *animeResolver) Fanart(ctx context.Context, obj *model.Anime) ([]*model.
 	if r.AnimeFanartRepository == nil {
 		return nil, nil
 	}
-	fanart, err := r.AnimeFanartRepository.FindByAnimeID(obj.ID)
+	fanart, err := r.AnimeFanartRepository.FindByAnimeID(ctx, obj.ID)
 	if err != nil {
 		return nil, nil
 	}
@@ -147,7 +147,7 @@ func (r *episodeResolver) AirTimes(ctx context.Context, obj *model.Episode) ([]*
 	if r.EpisodeAirTimeRepository == nil || obj.AnimeID == nil || obj.EpisodeNumber == nil {
 		return nil, nil
 	}
-	airTimes, err := r.EpisodeAirTimeRepository.FindByAnimeIDAndEpisode(*obj.AnimeID, *obj.EpisodeNumber)
+	airTimes, err := r.EpisodeAirTimeRepository.FindByAnimeIDAndEpisode(ctx, *obj.AnimeID, *obj.EpisodeNumber)
 	if err != nil {
 		return nil, nil
 	}

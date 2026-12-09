@@ -27,7 +27,7 @@ func (r *AnimeSeasonRepository) FindByAnimeID(ctx context.Context, animeID strin
 	startTime := time.Now()
 
 	var animeSeasons []*AnimeSeason
-	err := r.db.DB.Where("anime_id = ?", animeID).Find(&animeSeasons).Error
+	err := r.db.DB.WithContext(ctx).Where("anime_id = ?", animeID).Find(&animeSeasons).Error
 	if err != nil {
 		metrics.GetAppMetrics().DatabaseSince(startTime, "anime_seasons", metrics.MethodSelect, metrics.Error)
 		return nil, err
@@ -41,7 +41,7 @@ func (r *AnimeSeasonRepository) FindBySeason(ctx context.Context, season string)
 	startTime := time.Now()
 
 	var animeSeasons []*AnimeSeason
-	err := r.db.DB.Where("season = ?", season).Find(&animeSeasons).Error
+	err := r.db.DB.WithContext(ctx).Where("season = ?", season).Find(&animeSeasons).Error
 	if err != nil {
 		metrics.GetAppMetrics().DatabaseSince(startTime, "anime_seasons", metrics.MethodSelect, metrics.Error)
 		return nil, err
@@ -54,7 +54,7 @@ func (r *AnimeSeasonRepository) FindBySeason(ctx context.Context, season string)
 func (r *AnimeSeasonRepository) Create(ctx context.Context, animeSeason *AnimeSeason) error {
 	startTime := time.Now()
 
-	err := r.db.DB.Create(animeSeason).Error
+	err := r.db.DB.WithContext(ctx).Create(animeSeason).Error
 	if err != nil {
 		metrics.GetAppMetrics().DatabaseSince(startTime, "anime_seasons", metrics.MethodInsert, metrics.Error)
 		return err
@@ -67,7 +67,7 @@ func (r *AnimeSeasonRepository) Create(ctx context.Context, animeSeason *AnimeSe
 func (r *AnimeSeasonRepository) Update(ctx context.Context, animeSeason *AnimeSeason) error {
 	startTime := time.Now()
 
-	err := r.db.DB.Save(animeSeason).Error
+	err := r.db.DB.WithContext(ctx).Save(animeSeason).Error
 	if err != nil {
 		metrics.GetAppMetrics().DatabaseSince(startTime, "anime_seasons", metrics.MethodUpdate, metrics.Error)
 		return err
@@ -80,7 +80,7 @@ func (r *AnimeSeasonRepository) Update(ctx context.Context, animeSeason *AnimeSe
 func (r *AnimeSeasonRepository) Delete(ctx context.Context, id string) error {
 	startTime := time.Now()
 
-	err := r.db.DB.Delete(&AnimeSeason{}, "id = ?", id).Error
+	err := r.db.DB.WithContext(ctx).Delete(&AnimeSeason{}, "id = ?", id).Error
 	if err != nil {
 		metrics.GetAppMetrics().DatabaseSince(startTime, "anime_seasons", metrics.MethodDelete, metrics.Error)
 		return err

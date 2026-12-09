@@ -22,7 +22,7 @@ type fakeStreamingPlatformRepo struct {
 	err       error
 }
 
-func (f *fakeStreamingPlatformRepo) FindByAnimeID(animeID string) ([]anime_streaming_platform.AnimeStreamingPlatform, error) {
+func (f *fakeStreamingPlatformRepo) FindByAnimeID(_ context.Context, animeID string) ([]anime_streaming_platform.AnimeStreamingPlatform, error) {
 	return f.platforms, f.err
 }
 
@@ -31,7 +31,7 @@ type fakeScheduleRepo struct {
 	err      error
 }
 
-func (f *fakeScheduleRepo) FindByAnimeID(animeID string) (*anime_schedule.AnimeSchedule, error) {
+func (f *fakeScheduleRepo) FindByAnimeID(_ context.Context, animeID string) (*anime_schedule.AnimeSchedule, error) {
 	return f.schedule, f.err
 }
 
@@ -40,15 +40,15 @@ type fakeEpisodeAirTimeRepo struct {
 	err      error
 }
 
-func (f *fakeEpisodeAirTimeRepo) FindByAnimeID(animeID string) ([]episode_air_time.EpisodeAirTime, error) {
+func (f *fakeEpisodeAirTimeRepo) FindByAnimeID(_ context.Context, animeID string) ([]episode_air_time.EpisodeAirTime, error) {
 	return f.airTimes, f.err
 }
 
-func (f *fakeEpisodeAirTimeRepo) FindByAnimeIDAndEpisode(animeID string, episodeNumber int) ([]episode_air_time.EpisodeAirTime, error) {
+func (f *fakeEpisodeAirTimeRepo) FindByAnimeIDAndEpisode(_ context.Context, animeID string, episodeNumber int) ([]episode_air_time.EpisodeAirTime, error) {
 	return f.airTimes, f.err
 }
 
-func (f *fakeEpisodeAirTimeRepo) FindSubTimeByAnimeIDAndEpisode(animeID string, episodeNumber int) (*episode_air_time.EpisodeAirTime, error) {
+func (f *fakeEpisodeAirTimeRepo) FindSubTimeByAnimeIDAndEpisode(_ context.Context, animeID string, episodeNumber int) (*episode_air_time.EpisodeAirTime, error) {
 	if f.err != nil {
 		return nil, f.err
 	}
