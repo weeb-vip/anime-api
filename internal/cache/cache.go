@@ -3,6 +3,7 @@ package cache
 import (
 	"context"
 	"fmt"
+	"sort"
 	"time"
 
 	"github.com/weeb-vip/anime-api/config"
@@ -72,8 +73,16 @@ func (c *CacheKeyBuilder) AnimeBySeasonWithFields(season string, fields []string
 		return c.prefix + ":anime:season:" + season + ":all"
 	}
 
+	// Callers build fields from a map, and Go randomises map order, so the
+	// same selection arrives in a different order on each request. Unsorted,
+	// every request wrote a new key and read a key nobody had written: the
+	// seasonal cache missed nearly every time. Sorted copy, so the caller's
+	// slice is left alone.
+	sorted := append([]string(nil), fields...)
+	sort.Strings(sorted)
+
 	key := c.prefix + ":anime:season:" + season + ":fields:"
-	for i, field := range fields {
+	for i, field := range sorted {
 		if i > 0 {
 			key += ","
 		}
