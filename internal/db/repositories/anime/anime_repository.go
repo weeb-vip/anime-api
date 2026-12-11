@@ -56,6 +56,7 @@ type AnimeRepositoryImpl interface {
 	MostPopularAnimeWithEpisodes(ctx context.Context, limit int) ([]*Anime, error)
 	NewestAnime(ctx context.Context, limit int) ([]*Anime, error)
 	NewestAnimeWithEpisodes(ctx context.Context, limit int) ([]*Anime, error)
+	NewestAnimeColumns(ctx context.Context, limit int, columns []string) ([]*Anime, error)
 	AiringAnime(ctx context.Context) ([]*AnimeWithNextEpisode, error)
 	AiringAnimeDays(ctx context.Context, startDate *time.Time, days *int) ([]*AnimeWithNextEpisode, error)
 	AiringAnimeEndDate(ctx context.Context, startDate *time.Time, endDate *time.Time) ([]*AnimeWithNextEpisode, error)
@@ -424,6 +425,28 @@ func (a *AnimeRepository) NewestAnime(ctx context.Context, limit int) ([]*Anime,
 	var animes []*Anime
 	// Order by created_at desc (newest first) - all anime have created_at so no WHERE needed
 	err := a.db.DB.WithContext(ctx).Order("created_at desc, id").Limit(limit).Find(&animes).Error
+	if err != nil {
+		metrics.GetAppMetrics().DatabaseSince(startTime, "anime", metrics.MethodSelect, metrics.Error)
+		return nil, err
+	}
+
+	metrics.GetAppMetrics().DatabaseSince(startTime, "anime", metrics.MethodSelect, metrics.Success)
+	return animes, nil
+}
+
+// NewestAnimeColumns is NewestAnime reading only the given columns, for callers
+// that know which fields they will use (see FieldSelection.PlainColumns).
+//
+// The sitemap lists the whole catalogue through newestAnime -- ~30,000 rows --
+// and asks for five fields. SELECT * there moved every title, synonym list,
+// studio list and image URL off the heap and over the wire only to drop them,
+// and then JSON-decoded and date-parsed each row on the way to GraphQL.
+// Columns left out stay nil, so that decoding is skipped too.
+func (a *AnimeRepository) NewestAnimeColumns(ctx context.Context, limit int, columns []string) ([]*Anime, error) {
+	startTime := time.Now()
+
+	var animes []*Anime
+	err := a.db.DB.WithContext(ctx).Select(columns).Order("created_at desc, id").Limit(limit).Find(&animes).Error
 	if err != nil {
 		metrics.GetAppMetrics().DatabaseSince(startTime, "anime", metrics.MethodSelect, metrics.Error)
 		return nil, err
