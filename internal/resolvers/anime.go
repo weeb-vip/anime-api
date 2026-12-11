@@ -501,6 +501,10 @@ func NewestAnime(ctx context.Context, animeService anime.AnimeServiceImpl, limit
 	if includeEpisodes {
 		// Use optimized query with episodes preloaded to avoid N+1 queries
 		foundAnime, err = animeService.NewestAnimeWithEpisodes(ctx, *limit)
+	} else if columns, ok := fieldSelection.PlainColumns(); ok {
+		// Every requested field is a plain column (the sitemap's id, slug,
+		// updatedAt, description, animeStatus): read just those.
+		foundAnime, err = animeService.NewestAnimeColumns(ctx, *limit, columns)
 	} else {
 		// Get anime without episodes - episodes will be loaded on-demand via resolver if needed
 		foundAnime, err = animeService.NewestAnime(ctx, *limit)

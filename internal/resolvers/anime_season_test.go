@@ -175,6 +175,19 @@ func (c *MockAnimeServiceMockRecorder) NewestAnimeWithEpisodes(ctx, limit interf
 	return c.mock.ctrl.RecordCallWithMethodType(c.mock, "NewestAnimeWithEpisodes", reflect.TypeOf((*MockAnimeService)(nil).NewestAnimeWithEpisodes), ctx, limit)
 }
 
+func (m *MockAnimeService) NewestAnimeColumns(ctx context.Context, limit int, columns []string) ([]*anime_repo.Anime, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "NewestAnimeColumns", ctx, limit, columns)
+	ret0, _ := ret[0].([]*anime_repo.Anime)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+func (c *MockAnimeServiceMockRecorder) NewestAnimeColumns(ctx, limit, columns interface{}) *gomock.Call {
+	c.mock.ctrl.T.Helper()
+	return c.mock.ctrl.RecordCallWithMethodType(c.mock, "NewestAnimeColumns", reflect.TypeOf((*MockAnimeService)(nil).NewestAnimeColumns), ctx, limit, columns)
+}
+
 func (m *MockAnimeService) AiringAnime(ctx context.Context, startDate *time.Time, endDate *time.Time, days *int) ([]*anime_repo.AnimeWithNextEpisode, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "AiringAnime", ctx, startDate, endDate, days)

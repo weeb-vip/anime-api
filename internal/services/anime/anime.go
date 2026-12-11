@@ -24,6 +24,7 @@ type AnimeServiceImpl interface {
 	MostPopularAnimeWithEpisodes(ctx context.Context, limit int) ([]*anime.Anime, error)
 	NewestAnime(ctx context.Context, limit int) ([]*anime.Anime, error)
 	NewestAnimeWithEpisodes(ctx context.Context, limit int) ([]*anime.Anime, error)
+	NewestAnimeColumns(ctx context.Context, limit int, columns []string) ([]*anime.Anime, error)
 	AiringAnime(ctx context.Context, startDate *time.Time, endDate *time.Time, days *int) ([]*anime.AnimeWithNextEpisode, error)
 	AiringAnimeWithEpisodes(ctx context.Context, startDate *time.Time, endDate *time.Time, days *int) ([]*anime.Anime, error)
 	SearchedAnime(ctx context.Context, query string, page int, limit int) ([]*anime.Anime, error)
@@ -109,6 +110,14 @@ func (a *AnimeService) NewestAnime(ctx context.Context, limit int) ([]*anime.Ani
 	defer span.End()
 
 	return a.Repository.NewestAnime(ctx, limit)
+}
+
+func (a *AnimeService) NewestAnimeColumns(ctx context.Context, limit int, columns []string) ([]*anime.Anime, error) {
+	ctx, span := a.startServiceSpan(ctx, "NewestAnimeColumns")
+	span.SetAttributes(attribute.StringSlice("db.columns", columns))
+	defer span.End()
+
+	return a.Repository.NewestAnimeColumns(ctx, limit, columns)
 }
 
 func (a *AnimeService) AiringAnime(ctx context.Context, startDate *time.Time, endDate *time.Time, days *int) ([]*anime.AnimeWithNextEpisode, error) {

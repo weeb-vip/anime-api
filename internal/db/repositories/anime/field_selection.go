@@ -90,3 +90,74 @@ func (fs *FieldSelection) BuildSelectClause(tableName string) string {
 
 	return strings.Join(selectedColumns, ", ")
 }
+
+// plainColumns maps each Anime field that is nothing more than a copy of one
+// anime column to that column, in table order so the SELECT is deterministic.
+//
+// Deliberately separate from BuildSelectClause's mapping, and strict where that
+// one is lenient: a field missing here is not dropped, it makes PlainColumns
+// refuse, so the caller reads the whole row and nothing can come back null for
+// want of a column. Fields with their own resolver (tags, episodes, sourceWork,
+// relatedAnime, ...) are absent on purpose -- they may read anything on the
+// parent, so a request for one gets the full row.
+var plainColumns = []struct{ field, column string }{
+	{"id", "id"},
+	{"anidbid", "anidbid"},
+	{"malId", "mal_id"},
+	{"thetvdbid", "thetvdbid"},
+	{"sourceWorkId", "source_work_id"},
+	{"slug", "url_slug"},
+	{"type", "type"},
+	{"titleEn", "title_en"},
+	{"titleJp", "title_jp"},
+	{"titleRomaji", "title_romaji"},
+	{"titleKanji", "title_kanji"},
+	{"titleSynonyms", "title_synonyms"},
+	{"imageUrl", "image_url"},
+	{"description", "synopsis"},
+	{"episodeCount", "episodes"},
+	{"seasonNumber", "season_number"},
+	{"animeStatus", "status"},
+	{"startDate", "start_date"},
+	{"endDate", "end_date"},
+	{"duration", "duration"},
+	{"broadcast", "broadcast"},
+	{"source", "source"},
+	{"licensors", "licensors"},
+	{"studios", "studios"},
+	{"rating", "rating"},
+	{"ranking", "ranking"},
+	{"createdAt", "created_at"},
+	{"updatedAt", "updated_at"},
+}
+
+// PlainColumns returns the anime columns that answer this selection when every
+// selected field is a plain column, always including id. ok is false when any
+// field needs more than that -- a field resolver, or one this list does not
+// know -- and also for a nil or empty selection, where nothing is known about
+// what the caller wants. In every false case the caller should read whole rows.
+func (fs *FieldSelection) PlainColumns() (columns []string, ok bool) {
+	if fs == nil || len(fs.Fields) == 0 {
+		return nil, false
+	}
+
+	known := make(map[string]bool, len(plainColumns))
+	for _, pc := range plainColumns {
+		known[pc.field] = true
+	}
+	for field := range fs.Fields {
+		if field == "__typename" {
+			continue
+		}
+		if !known[field] {
+			return nil, false
+		}
+	}
+
+	for _, pc := range plainColumns {
+		if pc.field == "id" || fs.Fields[pc.field] {
+			columns = append(columns, pc.column)
+		}
+	}
+	return columns, true
+}
