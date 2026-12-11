@@ -13,6 +13,7 @@ import (
 	"github.com/weeb-vip/anime-api/internal/db/repositories/anime_schedule"
 	"github.com/weeb-vip/anime-api/internal/db/repositories/anime_streaming_platform"
 	"github.com/weeb-vip/anime-api/internal/db/repositories/episode_air_time"
+	"github.com/weeb-vip/anime-api/internal/loaders"
 )
 
 // --- fake repositories implementing the AnimeSchedule integration interfaces ---
@@ -24,6 +25,17 @@ type fakeStreamingPlatformRepo struct {
 
 func (f *fakeStreamingPlatformRepo) FindByAnimeID(_ context.Context, animeID string) ([]anime_streaming_platform.AnimeStreamingPlatform, error) {
 	return f.platforms, f.err
+}
+
+func (f *fakeStreamingPlatformRepo) FindByAnimeIDs(_ context.Context, animeIDs []string) (map[string][]anime_streaming_platform.AnimeStreamingPlatform, error) {
+	if f.err != nil {
+		return nil, f.err
+	}
+	out := map[string][]anime_streaming_platform.AnimeStreamingPlatform{}
+	for _, id := range animeIDs {
+		out[id] = f.platforms
+	}
+	return out, nil
 }
 
 type fakeScheduleRepo struct {
@@ -226,4 +238,59 @@ func TestEpisodeResolver_AirTimes(t *testing.T) {
 		assert.Equal(t, model.AirType("dub"), got[0].AirType)
 		assert.Nil(t, got[0].Streams)
 	})
+}
+
+// failingStreamingRepo fails the per-anime path, so a test passing through it
+// proves the loader was used instead.
+type failingStreamingRepo struct{ fakeStreamingPlatformRepo }
+
+func (f *failingStreamingRepo) FindByAnimeID(context.Context, string) ([]anime_streaming_platform.AnimeStreamingPlatform, error) {
+	return nil, errors.New("per-anime query used instead of the loader")
+}
+
+func TestAnimeResolver_StreamingPlatforms_UsesRequestLoader(t *testing.T) {
+	name := "Crunchyroll"
+	batched := &fakeStreamingPlatformRepo{platforms: []anime_streaming_platform.AnimeStreamingPlatform{
+		{AnimeID: "anime-1", Platform: "crunchyroll", Name: &name, URL: "https://example.test/a"},
+	}}
+	ctx := loaders.WithLoaders(context.Background(), loaders.NewLoaders(nil, loaders.Batchers{StreamingPlatforms: batched}))
+	r := &Resolver{AnimeStreamingPlatformRepository: &failingStreamingRepo{}}
+
+	got, err := r.Anime().StreamingPlatforms(ctx, &model.Anime{ID: "anime-1"})
+
+	require.NoError(t, err)
+	require.Len(t, got, 1)
+	assert.Equal(t, "crunchyroll", got[0].Platform)
+}
+
+type fakeTagBatcher struct{ tags map[string][]string }
+
+func (f fakeTagBatcher) GetTagNamesForAnimeIDs(_ context.Context, ids []string) (map[string][]string, error) {
+	out := map[string][]string{}
+	for _, id := range ids {
+		out[id] = f.tags[id]
+	}
+	return out, nil
+}
+
+func TestAnimeResolver_Tags_UsesRequestLoader(t *testing.T) {
+	ctx := loaders.WithLoaders(context.Background(), loaders.NewLoaders(nil, loaders.Batchers{
+		Tags: fakeTagBatcher{tags: map[string][]string{"anime-1": {"Action"}}},
+	}))
+	// No AnimeTagRepository: the per-anime path would panic on the nil interface.
+	r := &Resolver{}
+
+	got, err := r.Anime().Tags(ctx, &model.Anime{ID: "anime-1"})
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"Action"}, got)
+}
+
+func TestAnimeResolver_Tags_PreloadedSkipsLoader(t *testing.T) {
+	r := &Resolver{}
+
+	got, err := r.Anime().Tags(context.Background(), &model.Anime{ID: "anime-1", Tags: []string{"Preloaded"}})
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"Preloaded"}, got)
 }

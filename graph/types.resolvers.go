@@ -11,6 +11,8 @@ import (
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/weeb-vip/anime-api/graph/generated"
 	"github.com/weeb-vip/anime-api/graph/model"
+	"github.com/weeb-vip/anime-api/internal/db/repositories/anime_streaming_platform"
+	"github.com/weeb-vip/anime-api/internal/loaders"
 	"github.com/weeb-vip/anime-api/internal/resolvers"
 )
 
@@ -24,6 +26,12 @@ func (r *animeResolver) Tags(ctx context.Context, obj *model.Anime) ([]string, e
 	// Check if tags are already preloaded
 	if obj.Tags != nil {
 		return obj.Tags, nil
+	}
+
+	// Batched with the rest of the list when the request has loaders: one
+	// query for every anime in it rather than one each.
+	if l := loaders.For(ctx); l != nil && l.TagNamesByAnimeID != nil {
+		return l.TagNamesByAnimeID.Load(ctx, obj.ID)
 	}
 
 	// Fetch tags from the anime_tags junction table
@@ -77,7 +85,16 @@ func (r *animeResolver) StreamingPlatforms(ctx context.Context, obj *model.Anime
 	if r.AnimeStreamingPlatformRepository == nil {
 		return nil, nil
 	}
-	platforms, err := r.AnimeStreamingPlatformRepository.FindByAnimeID(ctx, obj.ID)
+	var (
+		platforms []anime_streaming_platform.AnimeStreamingPlatform
+		err       error
+	)
+	// Batched with the rest of the list when the request has loaders.
+	if l := loaders.For(ctx); l != nil && l.StreamingPlatformsByAnimeID != nil {
+		platforms, err = l.StreamingPlatformsByAnimeID.Load(ctx, obj.ID)
+	} else {
+		platforms, err = r.AnimeStreamingPlatformRepository.FindByAnimeID(ctx, obj.ID)
+	}
 	if err != nil {
 		return nil, nil
 	}
