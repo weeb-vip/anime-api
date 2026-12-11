@@ -14,12 +14,15 @@ import (
 func TracingMiddleware() func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			// Extract tracing context from headers if present
-			ctx := r.Context()
+			if IsUntracedPath(r.URL.Path) {
+				next.ServeHTTP(w, r)
+				return
+			}
 
-			// Extract any existing trace context from headers
+			// Nest under the span already in the context (GzipMiddleware's), or
+			// failing that adopt the caller's trace context from the headers.
+			ctx := withRemoteParent(r.Context(), r)
 			propagator := propagation.TraceContext{}
-			ctx = propagator.Extract(ctx, propagation.HeaderCarrier(r.Header))
 
 			// Start a new span for this HTTP request
 			tracer := tracing.GetTracer(ctx)

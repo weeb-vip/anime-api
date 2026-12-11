@@ -15,7 +15,7 @@ import (
 
 func SetupServer(cfg config.Config) *muxtrace.Router {
 
-	router := muxtrace.NewRouter()
+	router := muxtrace.NewRouter(muxtrace.WithIgnoreRequest(middleware.IsUntracedRequest))
 
 	// Add gzip compression middleware
 	router.Use(middleware.GzipMiddleware())
@@ -30,7 +30,10 @@ func SetupServer(cfg config.Config) *muxtrace.Router {
 
 func SetupServerWithContext(ctx context.Context, cfg config.Config) *muxtrace.Router {
 
-	router := muxtrace.NewRouter(muxtrace.WithServiceName(cfg.AppConfig.APPName))
+	router := muxtrace.NewRouter(
+		muxtrace.WithServiceName(cfg.AppConfig.APPName),
+		muxtrace.WithIgnoreRequest(middleware.IsUntracedRequest),
+	)
 
 	// Add middleware to all routes
 	router.Use(middleware.GzipMiddleware())

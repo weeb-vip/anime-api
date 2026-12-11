@@ -13,17 +13,19 @@ import (
 )
 
 // GzipMiddleware handles both request decompression and response compression
-// Excludes certain endpoints like /metrics that should not be compressed
+// Probe and scrape paths (IsUntracedPath) are passed straight through: they
+// get neither compression nor a span.
 func GzipMiddleware() func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			// Skip compression for metrics endpoint and other endpoints that shouldn't be compressed
-			if shouldSkipCompression(r.URL.Path) {
+			if IsUntracedPath(r.URL.Path) {
 				next.ServeHTTP(w, r)
 				return
 			}
 
-			ctx := r.Context()
+			// Join the caller's trace (the gateway's traceparent) so this span is
+			// not a root of its own.
+			ctx := withRemoteParent(r.Context(), r)
 			log := logger.FromCtx(ctx)
 
 			// Add tracing for compression operations
@@ -95,22 +97,6 @@ func GzipMiddleware() func(http.Handler) http.Handler {
 			next.ServeHTTP(gzipResponseWriter, r)
 		})
 	}
-}
-
-// shouldSkipCompression determines if a given path should skip gzip compression
-func shouldSkipCompression(path string) bool {
-	// List of paths that should not be compressed
-	skipPaths := []string{
-		"/metrics",      // Prometheus metrics endpoint
-		"/healthcheck",  // Health check endpoint (optional, but often expected to be uncompressed)
-	}
-
-	for _, skipPath := range skipPaths {
-		if path == skipPath {
-			return true
-		}
-	}
-	return false
 }
 
 // gzipResponseWriter wraps http.ResponseWriter to provide gzip compression
