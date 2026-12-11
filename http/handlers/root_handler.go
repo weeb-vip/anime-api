@@ -119,7 +119,10 @@ func BuildRootHandler(conf config.Config) http.Handler {
 
 	// Loaders are per-request, so they wrap the handler rather than living on
 	// the resolver: one set must not outlive the request that created it.
-	return loaders.Middleware(animeService, srv)
+	return loaders.Middleware(animeService, loaders.Batchers{
+		Tags:               animeTagRepository,
+		StreamingPlatforms: animeStreamingPlatformRepository,
+	}, srv)
 }
 
 func BuildRootHandlerWithContext(ctx context.Context, conf config.Config) http.Handler {
@@ -198,5 +201,8 @@ func BuildRootHandlerWithContext(ctx context.Context, conf config.Config) http.H
 
 	// Loaders are per-request, so they wrap the handler rather than living on
 	// the resolver: one set must not outlive the request that created it.
-	return loaders.Middleware(animeService, srv)
+	return loaders.Middleware(animeService, loaders.Batchers{
+		Tags:               animeTagRepository,
+		StreamingPlatforms: animeStreamingPlatformRepository,
+	}, srv)
 }
