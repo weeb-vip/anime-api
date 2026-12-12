@@ -8,6 +8,7 @@ import (
 	"github.com/weeb-vip/anime-api/config"
 	"github.com/weeb-vip/anime-api/graph"
 	"github.com/weeb-vip/anime-api/graph/generated"
+	"github.com/weeb-vip/anime-api/http/handlers/requestinfo"
 	"github.com/weeb-vip/anime-api/http/middleware"
 	"github.com/weeb-vip/anime-api/internal/cache"
 	"github.com/weeb-vip/anime-api/internal/db"
@@ -119,10 +120,12 @@ func BuildRootHandler(conf config.Config) http.Handler {
 
 	// Loaders are per-request, so they wrap the handler rather than living on
 	// the resolver: one set must not outlive the request that created it.
-	return loaders.Middleware(animeService, loaders.Batchers{
+	// requestinfo puts the gateway's identity headers on the context for
+	// directives such as @hasRole.
+	return requestinfo.Handler()(loaders.Middleware(animeService, loaders.Batchers{
 		Tags:               animeTagRepository,
 		StreamingPlatforms: animeStreamingPlatformRepository,
-	}, srv)
+	}, srv))
 }
 
 func BuildRootHandlerWithContext(ctx context.Context, conf config.Config) http.Handler {
@@ -201,8 +204,10 @@ func BuildRootHandlerWithContext(ctx context.Context, conf config.Config) http.H
 
 	// Loaders are per-request, so they wrap the handler rather than living on
 	// the resolver: one set must not outlive the request that created it.
-	return loaders.Middleware(animeService, loaders.Batchers{
+	// requestinfo puts the gateway's identity headers on the context for
+	// directives such as @hasRole.
+	return requestinfo.Handler()(loaders.Middleware(animeService, loaders.Batchers{
 		Tags:               animeTagRepository,
 		StreamingPlatforms: animeStreamingPlatformRepository,
-	}, srv)
+	}, srv))
 }

@@ -39,6 +39,8 @@ This is a GraphQL anime API built with Go, using:
 ### GraphQL Schema
 Main queries support anime search, episodes, characters/staff, and various ranking queries (newest, top rated, most popular). Schema files are in `graph/*.graphqls`.
 
+`@hasRole(role: "admin")` on a field restricts it to users whose gateway-set `x-user-roles` header carries that role (UNAUTHORIZED without a user, FORBIDDEN without the role); implemented in `internal/directives/hasrole.go`.
+
 ### Database
 Uses MySQL with GORM. Entities include anime, episodes, characters, staff, and relations. Migrations use golang-migrate with SQL files.
 
