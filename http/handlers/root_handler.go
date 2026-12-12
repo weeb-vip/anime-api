@@ -24,6 +24,7 @@ import (
 	"github.com/weeb-vip/anime-api/internal/db/repositories/anime_tag"
 	"github.com/weeb-vip/anime-api/internal/db/repositories/episode_air_time"
 	workrepo "github.com/weeb-vip/anime-api/internal/db/repositories/work"
+	cataloguestatsrepo "github.com/weeb-vip/anime-api/internal/db/repositories/catalogue_stats"
 	"github.com/weeb-vip/anime-api/internal/directives"
 	"github.com/weeb-vip/anime-api/internal/loaders"
 	"github.com/weeb-vip/anime-api/internal/logger"
@@ -33,6 +34,7 @@ import (
 	anime_season_service "github.com/weeb-vip/anime-api/internal/services/anime_season"
 	anime_staff2 "github.com/weeb-vip/anime-api/internal/services/anime_staff"
 	"github.com/weeb-vip/anime-api/internal/services/episodes"
+	cataloguestatsservice "github.com/weeb-vip/anime-api/internal/services/catalogue_stats"
 	workservice "github.com/weeb-vip/anime-api/internal/services/work"
 )
 
@@ -95,6 +97,7 @@ func BuildRootHandler(conf config.Config) http.Handler {
 	animeFanartRepository := anime_fanart.NewAnimeFanartRepository(database)
 	episodeAirTimeRepository := episode_air_time.NewEpisodeAirTimeRepository(database)
 	workService := workservice.NewWorkService(workrepo.NewWorkRepository(database))
+	catalogueStatsService := cataloguestatsservice.NewCatalogueStatsService(cataloguestatsrepo.NewCatalogueStatsRepository(database))
 	resolvers := &graph.Resolver{
 		Config:                             conf,
 		AnimeService:                       animeService,
@@ -109,6 +112,7 @@ func BuildRootHandler(conf config.Config) http.Handler {
 		AnimeFanartRepository:              animeFanartRepository,
 		EpisodeAirTimeRepository:           episodeAirTimeRepository,
 		WorkService:                        workService,
+		CatalogueStatsService:              catalogueStatsService,
 	}
 
 	cfg := generated.Config{Resolvers: resolvers, Directives: directives.GetDirectives()}
@@ -177,6 +181,7 @@ func BuildRootHandlerWithContext(ctx context.Context, conf config.Config) http.H
 	animeFanartRepository := anime_fanart.NewAnimeFanartRepository(database)
 	episodeAirTimeRepository := episode_air_time.NewEpisodeAirTimeRepository(database)
 	workService := workservice.NewWorkService(workrepo.NewWorkRepository(database))
+	catalogueStatsService := cataloguestatsservice.NewCatalogueStatsService(cataloguestatsrepo.NewCatalogueStatsRepository(database))
 	resolvers := &graph.Resolver{
 		Config:                             conf,
 		AnimeService:                       animeService,
@@ -191,6 +196,7 @@ func BuildRootHandlerWithContext(ctx context.Context, conf config.Config) http.H
 		AnimeFanartRepository:              animeFanartRepository,
 		EpisodeAirTimeRepository:           episodeAirTimeRepository,
 		WorkService:                        workService,
+		CatalogueStatsService:              catalogueStatsService,
 		CacheService:                       cacheService,
 		Context:                            ctx,
 	}

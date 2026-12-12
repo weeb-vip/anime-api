@@ -56,6 +56,16 @@ type DirectiveRoot struct {
 }
 
 type ComplexityRoot struct {
+	AdminCatalogueStats struct {
+		Anime                func(childComplexity int) int
+		AnimeAdded           func(childComplexity int) int
+		AnimeLinkedToTheTvdb func(childComplexity int) int
+		Characters           func(childComplexity int) int
+		CharactersAdded      func(childComplexity int) int
+		Works                func(childComplexity int) int
+		WorksAdded           func(childComplexity int) int
+	}
+
 	Anime struct {
 		Anidbid            func(childComplexity int) int
 		AnimeStatus        func(childComplexity int) int
@@ -219,6 +229,7 @@ type ComplexityRoot struct {
 
 	Query struct {
 		APIInfo                     func(childComplexity int) int
+		AdminCatalogueStats         func(childComplexity int, days *int) int
 		Anime                       func(childComplexity int, id string) int
 		AnimeBySeasonAndYear        func(childComplexity int, seasonName string, year int, limit *int) int
 		AnimeBySeasons              func(childComplexity int, season string, limit *int) int
@@ -363,6 +374,7 @@ type QueryResolver interface {
 	WorkBySlug(ctx context.Context, slug string) (*model.Work, error)
 	CurrentlyPublishingWorks(ctx context.Context, limit *int) ([]*model.Work, error)
 	Works(ctx context.Context, input model.WorksInput) (*model.WorkPage, error)
+	AdminCatalogueStats(ctx context.Context, days *int) (*model.AdminCatalogueStats, error)
 }
 type UserAnimeResolver interface {
 	Anime(ctx context.Context, obj *model.UserAnime) (*model.Anime, error)
@@ -389,6 +401,55 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 	ec := executionContext{nil, e, 0, 0, nil}
 	_ = ec
 	switch typeName + "." + field {
+
+	case "AdminCatalogueStats.anime":
+		if e.complexity.AdminCatalogueStats.Anime == nil {
+			break
+		}
+
+		return e.complexity.AdminCatalogueStats.Anime(childComplexity), true
+
+	case "AdminCatalogueStats.animeAdded":
+		if e.complexity.AdminCatalogueStats.AnimeAdded == nil {
+			break
+		}
+
+		return e.complexity.AdminCatalogueStats.AnimeAdded(childComplexity), true
+
+	case "AdminCatalogueStats.animeLinkedToTheTVDB":
+		if e.complexity.AdminCatalogueStats.AnimeLinkedToTheTvdb == nil {
+			break
+		}
+
+		return e.complexity.AdminCatalogueStats.AnimeLinkedToTheTvdb(childComplexity), true
+
+	case "AdminCatalogueStats.characters":
+		if e.complexity.AdminCatalogueStats.Characters == nil {
+			break
+		}
+
+		return e.complexity.AdminCatalogueStats.Characters(childComplexity), true
+
+	case "AdminCatalogueStats.charactersAdded":
+		if e.complexity.AdminCatalogueStats.CharactersAdded == nil {
+			break
+		}
+
+		return e.complexity.AdminCatalogueStats.CharactersAdded(childComplexity), true
+
+	case "AdminCatalogueStats.works":
+		if e.complexity.AdminCatalogueStats.Works == nil {
+			break
+		}
+
+		return e.complexity.AdminCatalogueStats.Works(childComplexity), true
+
+	case "AdminCatalogueStats.worksAdded":
+		if e.complexity.AdminCatalogueStats.WorksAdded == nil {
+			break
+		}
+
+		return e.complexity.AdminCatalogueStats.WorksAdded(childComplexity), true
 
 	case "Anime.anidbid":
 		if e.complexity.Anime.Anidbid == nil {
@@ -1260,6 +1321,18 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 
 		return e.complexity.Query.APIInfo(childComplexity), true
 
+	case "Query.adminCatalogueStats":
+		if e.complexity.Query.AdminCatalogueStats == nil {
+			break
+		}
+
+		args, err := ec.field_Query_adminCatalogueStats_args(context.TODO(), rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Query.AdminCatalogueStats(childComplexity, args["days"].(*int)), true
+
 	case "Query.anime":
 		if e.complexity.Query.Anime == nil {
 			break
@@ -1909,6 +1982,31 @@ func (ec *executionContext) introspectType(name string) (*introspection.Type, er
 }
 
 var sources = []*ast.Source{
+	{Name: "../admin.graphqls", Input: `# Admin-only fields. Every field here requires the "admin" role.
+
+"""
+What the catalogue holds, for the admin overview. The *Added fields count rows
+created in the last ` + "`" + `days` + "`" + ` days of adminCatalogueStats.
+"""
+type AdminCatalogueStats {
+    "Rows in the anime table (every type: TV, movies, OVAs, ...)."
+    anime: Int!
+    animeAdded: Int!
+    "Anime with a TheTVDB series id."
+    animeLinkedToTheTVDB: Int!
+    "Source works: manga, light novels, novels and the rest."
+    works: Int!
+    worksAdded: Int!
+    "Characters, counted once per MyAnimeList character id."
+    characters: Int!
+    charactersAdded: Int!
+}
+
+extend type Query {
+    "Catalogue totals. days (default 7, clamped to 1..90) is the window of the *Added counts."
+    adminCatalogueStats(days: Int = 7): AdminCatalogueStats! @hasRole(role: "admin")
+}
+`, BuiltIn: false},
 	{Name: "../directives.graphqls", Input: `directive @goModel(
     model: String
     models: [String!]
@@ -2908,6 +3006,21 @@ func (ec *executionContext) field_Query__entities_args(ctx context.Context, rawA
 	return args, nil
 }
 
+func (ec *executionContext) field_Query_adminCatalogueStats_args(ctx context.Context, rawArgs map[string]interface{}) (map[string]interface{}, error) {
+	var err error
+	args := map[string]interface{}{}
+	var arg0 *int
+	if tmp, ok := rawArgs["days"]; ok {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("days"))
+		arg0, err = ec.unmarshalOInt2ᚖint(ctx, tmp)
+		if err != nil {
+			return nil, err
+		}
+	}
+	args["days"] = arg0
+	return args, nil
+}
+
 func (ec *executionContext) field_Query_animeBySeasonAndYear_args(ctx context.Context, rawArgs map[string]interface{}) (map[string]interface{}, error) {
 	var err error
 	args := map[string]interface{}{}
@@ -3392,6 +3505,314 @@ func (ec *executionContext) field___Type_fields_args(ctx context.Context, rawArg
 // endregion ************************** directives.gotpl **************************
 
 // region    **************************** field.gotpl *****************************
+
+func (ec *executionContext) _AdminCatalogueStats_anime(ctx context.Context, field graphql.CollectedField, obj *model.AdminCatalogueStats) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_AdminCatalogueStats_anime(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Anime, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(int)
+	fc.Result = res
+	return ec.marshalNInt2int(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_AdminCatalogueStats_anime(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AdminCatalogueStats",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AdminCatalogueStats_animeAdded(ctx context.Context, field graphql.CollectedField, obj *model.AdminCatalogueStats) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_AdminCatalogueStats_animeAdded(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.AnimeAdded, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(int)
+	fc.Result = res
+	return ec.marshalNInt2int(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_AdminCatalogueStats_animeAdded(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AdminCatalogueStats",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AdminCatalogueStats_animeLinkedToTheTVDB(ctx context.Context, field graphql.CollectedField, obj *model.AdminCatalogueStats) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_AdminCatalogueStats_animeLinkedToTheTVDB(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.AnimeLinkedToTheTvdb, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(int)
+	fc.Result = res
+	return ec.marshalNInt2int(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_AdminCatalogueStats_animeLinkedToTheTVDB(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AdminCatalogueStats",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AdminCatalogueStats_works(ctx context.Context, field graphql.CollectedField, obj *model.AdminCatalogueStats) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_AdminCatalogueStats_works(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Works, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(int)
+	fc.Result = res
+	return ec.marshalNInt2int(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_AdminCatalogueStats_works(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AdminCatalogueStats",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AdminCatalogueStats_worksAdded(ctx context.Context, field graphql.CollectedField, obj *model.AdminCatalogueStats) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_AdminCatalogueStats_worksAdded(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.WorksAdded, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(int)
+	fc.Result = res
+	return ec.marshalNInt2int(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_AdminCatalogueStats_worksAdded(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AdminCatalogueStats",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AdminCatalogueStats_characters(ctx context.Context, field graphql.CollectedField, obj *model.AdminCatalogueStats) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_AdminCatalogueStats_characters(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Characters, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(int)
+	fc.Result = res
+	return ec.marshalNInt2int(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_AdminCatalogueStats_characters(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AdminCatalogueStats",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AdminCatalogueStats_charactersAdded(ctx context.Context, field graphql.CollectedField, obj *model.AdminCatalogueStats) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_AdminCatalogueStats_charactersAdded(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.CharactersAdded, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(int)
+	fc.Result = res
+	return ec.marshalNInt2int(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_AdminCatalogueStats_charactersAdded(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AdminCatalogueStats",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
 
 func (ec *executionContext) _Anime_id(ctx context.Context, field graphql.CollectedField, obj *model.Anime) (ret graphql.Marshaler) {
 	fc, err := ec.fieldContext_Anime_id(ctx, field)
@@ -11087,6 +11508,101 @@ func (ec *executionContext) fieldContext_Query_works(ctx context.Context, field 
 	return fc, nil
 }
 
+func (ec *executionContext) _Query_adminCatalogueStats(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_Query_adminCatalogueStats(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		directive0 := func(rctx context.Context) (interface{}, error) {
+			ctx = rctx // use context from middleware stack in children
+			return ec.resolvers.Query().AdminCatalogueStats(rctx, fc.Args["days"].(*int))
+		}
+		directive1 := func(ctx context.Context) (interface{}, error) {
+			role, err := ec.unmarshalNString2string(ctx, "admin")
+			if err != nil {
+				return nil, err
+			}
+			if ec.directives.HasRole == nil {
+				return nil, errors.New("directive hasRole is not implemented")
+			}
+			return ec.directives.HasRole(ctx, nil, directive0, role)
+		}
+
+		tmp, err := directive1(rctx)
+		if err != nil {
+			return nil, graphql.ErrorOnPath(ctx, err)
+		}
+		if tmp == nil {
+			return nil, nil
+		}
+		if data, ok := tmp.(*model.AdminCatalogueStats); ok {
+			return data, nil
+		}
+		return nil, fmt.Errorf(`unexpected type %T from directive, should be *github.com/weeb-vip/anime-api/graph/model.AdminCatalogueStats`, tmp)
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(*model.AdminCatalogueStats)
+	fc.Result = res
+	return ec.marshalNAdminCatalogueStats2ᚖgithubᚗcomᚋweebᚑvipᚋanimeᚑapiᚋgraphᚋmodelᚐAdminCatalogueStats(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_Query_adminCatalogueStats(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "anime":
+				return ec.fieldContext_AdminCatalogueStats_anime(ctx, field)
+			case "animeAdded":
+				return ec.fieldContext_AdminCatalogueStats_animeAdded(ctx, field)
+			case "animeLinkedToTheTVDB":
+				return ec.fieldContext_AdminCatalogueStats_animeLinkedToTheTVDB(ctx, field)
+			case "works":
+				return ec.fieldContext_AdminCatalogueStats_works(ctx, field)
+			case "worksAdded":
+				return ec.fieldContext_AdminCatalogueStats_worksAdded(ctx, field)
+			case "characters":
+				return ec.fieldContext_AdminCatalogueStats_characters(ctx, field)
+			case "charactersAdded":
+				return ec.fieldContext_AdminCatalogueStats_charactersAdded(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type AdminCatalogueStats", field.Name)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Query_adminCatalogueStats_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Query__entities(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	fc, err := ec.fieldContext_Query__entities(ctx, field)
 	if err != nil {
@@ -15550,6 +16066,75 @@ func (ec *executionContext) __Entity(ctx context.Context, sel ast.SelectionSet, 
 
 // region    **************************** object.gotpl ****************************
 
+var adminCatalogueStatsImplementors = []string{"AdminCatalogueStats"}
+
+func (ec *executionContext) _AdminCatalogueStats(ctx context.Context, sel ast.SelectionSet, obj *model.AdminCatalogueStats) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, adminCatalogueStatsImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("AdminCatalogueStats")
+		case "anime":
+			out.Values[i] = ec._AdminCatalogueStats_anime(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "animeAdded":
+			out.Values[i] = ec._AdminCatalogueStats_animeAdded(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "animeLinkedToTheTVDB":
+			out.Values[i] = ec._AdminCatalogueStats_animeLinkedToTheTVDB(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "works":
+			out.Values[i] = ec._AdminCatalogueStats_works(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "worksAdded":
+			out.Values[i] = ec._AdminCatalogueStats_worksAdded(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "characters":
+			out.Values[i] = ec._AdminCatalogueStats_characters(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "charactersAdded":
+			out.Values[i] = ec._AdminCatalogueStats_charactersAdded(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
 var animeImplementors = []string{"Anime", "_Entity"}
 
 func (ec *executionContext) _Anime(ctx context.Context, sel ast.SelectionSet, obj *model.Anime) graphql.Marshaler {
@@ -17285,6 +17870,28 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 			}
 
 			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
+		case "adminCatalogueStats":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Query_adminCatalogueStats(ctx, field)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			rrm := func(ctx context.Context) graphql.Marshaler {
+				return ec.OperationContext.RootResolverMiddleware(ctx,
+					func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
 		case "_entities":
 			field := field
 
@@ -18208,6 +18815,20 @@ func (ec *executionContext) ___Type(ctx context.Context, sel ast.SelectionSet, o
 // endregion **************************** object.gotpl ****************************
 
 // region    ***************************** type.gotpl *****************************
+
+func (ec *executionContext) marshalNAdminCatalogueStats2githubᚗcomᚋweebᚑvipᚋanimeᚑapiᚋgraphᚋmodelᚐAdminCatalogueStats(ctx context.Context, sel ast.SelectionSet, v model.AdminCatalogueStats) graphql.Marshaler {
+	return ec._AdminCatalogueStats(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNAdminCatalogueStats2ᚖgithubᚗcomᚋweebᚑvipᚋanimeᚑapiᚋgraphᚋmodelᚐAdminCatalogueStats(ctx context.Context, sel ast.SelectionSet, v *model.AdminCatalogueStats) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._AdminCatalogueStats(ctx, sel, v)
+}
 
 func (ec *executionContext) unmarshalNAirType2githubᚗcomᚋweebᚑvipᚋanimeᚑapiᚋgraphᚋmodelᚐAirType(ctx context.Context, v interface{}) (model.AirType, error) {
 	var res model.AirType
