@@ -1,0 +1,24 @@
+# Admin-only fields. Every field here requires the "admin" role.
+
+"""
+What the catalogue holds, for the admin overview. The *Added fields count rows
+created in the last `days` days of adminCatalogueStats.
+"""
+type AdminCatalogueStats {
+    "Rows in the anime table (every type: TV, movies, OVAs, ...)."
+    anime: Int!
+    animeAdded: Int!
+    "Anime with a TheTVDB series id."
+    animeLinkedToTheTVDB: Int!
+    "Source works: manga, light novels, novels and the rest."
+    works: Int!
+    worksAdded: Int!
+    "Characters, counted once per MyAnimeList character id."
+    characters: Int!
+    charactersAdded: Int!
+}
+
+extend type Query {
+    "Catalogue totals. days (default 7, clamped to 1..90) is the window of the *Added counts."
+    adminCatalogueStats(days: Int = 7): AdminCatalogueStats! @hasRole(role: "admin")
+}
