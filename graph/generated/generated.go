@@ -51,6 +51,7 @@ type ResolverRoot interface {
 
 type DirectiveRoot struct {
 	GoExtraField func(ctx context.Context, obj interface{}, next graphql.Resolver, name *string, typeArg string, overrideTags *string, description *string) (res interface{}, err error)
+	HasRole      func(ctx context.Context, obj interface{}, next graphql.Resolver, role string) (res interface{}, err error)
 	Scoped       func(ctx context.Context, obj interface{}, next graphql.Resolver, scope string) (res interface{}, err error)
 }
 
@@ -1935,7 +1936,12 @@ directive @goExtraField(
 """
 ensures a user is logged in to access a particular field
 """
-directive @scoped(scope: String!) on FIELD_DEFINITION | ENUM_VALUE`, BuiltIn: false},
+directive @scoped(scope: String!) on FIELD_DEFINITION | ENUM_VALUE
+"""
+restricts a field to users whose verified token carries the given role (e.g. "admin")
+"""
+directive @hasRole(role: String!) on FIELD_DEFINITION
+`, BuiltIn: false},
 	{Name: "../scalars.graphqls", Input: `# lint-disable defined-types-are-used
 "RFC3339 formatted DateTime"
 scalar Time
@@ -2749,6 +2755,21 @@ func (ec *executionContext) dir_goExtraField_args(ctx context.Context, rawArgs m
 		}
 	}
 	args["description"] = arg3
+	return args, nil
+}
+
+func (ec *executionContext) dir_hasRole_args(ctx context.Context, rawArgs map[string]interface{}) (map[string]interface{}, error) {
+	var err error
+	args := map[string]interface{}{}
+	var arg0 string
+	if tmp, ok := rawArgs["role"]; ok {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("role"))
+		arg0, err = ec.unmarshalNString2string(ctx, tmp)
+		if err != nil {
+			return nil, err
+		}
+	}
+	args["role"] = arg0
 	return args, nil
 }
 
