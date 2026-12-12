@@ -9,6 +9,22 @@ import (
 	"time"
 )
 
+// What the catalogue holds, for the admin overview. The *Added fields count rows
+// created in the last `days` days of adminCatalogueStats.
+type AdminCatalogueStats struct {
+	// Rows in the anime table (every type: TV, movies, OVAs, ...).
+	Anime      int `json:"anime"`
+	AnimeAdded int `json:"animeAdded"`
+	// Anime with a TheTVDB series id.
+	AnimeLinkedToTheTvdb int `json:"animeLinkedToTheTVDB"`
+	// Source works: manga, light novels, novels and the rest.
+	Works      int `json:"works"`
+	WorksAdded int `json:"worksAdded"`
+	// Characters, counted once per MyAnimeList character id.
+	Characters      int `json:"characters"`
+	CharactersAdded int `json:"charactersAdded"`
+}
+
 // Anime Type
 type Anime struct {
 	// ID of the anime

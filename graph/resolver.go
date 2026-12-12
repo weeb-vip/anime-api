@@ -16,6 +16,7 @@ import (
 	anime_character_staff_link2 "github.com/weeb-vip/anime-api/internal/services/anime_character_staff_link"
 	"github.com/weeb-vip/anime-api/internal/services/anime_season"
 	"github.com/weeb-vip/anime-api/internal/services/anime_staff"
+	"github.com/weeb-vip/anime-api/internal/services/catalogue_stats"
 	"github.com/weeb-vip/anime-api/internal/services/episodes"
 	"github.com/weeb-vip/anime-api/internal/services/work"
 )
@@ -41,6 +42,7 @@ type Resolver struct {
 	AnimeStaffService                  anime_staff.AnimeStaffServiceImpl
 	AnimeSeasonService                 anime_season.AnimeSeasonServiceImpl
 	WorkService                        work.WorkServiceImpl
+	CatalogueStatsService              catalogue_stats.CatalogueStatsServiceImpl
 	AnimeTagRepository                 anime_tag.AnimeTagRepositoryImpl
 	AnimeScheduleRepository            anime_schedule.AnimeScheduleRepositoryImpl
 	AnimeStreamingPlatformRepository   anime_streaming_platform.AnimeStreamingPlatformRepositoryImpl
