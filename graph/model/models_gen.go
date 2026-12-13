@@ -64,6 +64,13 @@ type Anime struct {
 	ImageURL *string `json:"imageUrl,omitempty"`
 	// Tags of the anime
 	Tags []string `json:"tags,omitempty"`
+	// The anime's tags with their category and how strongly the anime carries
+	// each, strongest first.
+	//
+	// Spoiler tags (a twist, a death) are left out unless includeSpoilers is
+	// true. tags lists every name, spoilers included; this is the field to use
+	// when the difference matters.
+	TagDetails []*TagDetail `json:"tagDetails,omitempty"`
 	// Studios of the anime
 	Studios []string `json:"studios,omitempty"`
 	// Anime status (finished, airing, upcoming)
@@ -376,6 +383,26 @@ type StreamingPlatform struct {
 	URL string `json:"url"`
 }
 
+// One tag on an anime or a work: the shared vocabulary both are tagged from, so
+// "Isekai" on a light novel and on its anime are the same tag.
+type TagDetail struct {
+	// Stable identifier for the tag, e.g. "time-travel". Null for tags known only
+	// by name, from before the tag vocabulary existed; callers should fall back
+	// to name.
+	Slug *string `json:"slug,omitempty"`
+	// Display name
+	Name string `json:"name"`
+	// genre, theme, demographic, setting, content or format. Null where slug is.
+	Category *string `json:"category,omitempty"`
+	// Whether the tag marks adult content
+	IsAdult bool `json:"isAdult"`
+	// How strongly the title carries the tag, 0 to 1. 1 where the source does not
+	// rank its tags, as MyAnimeList's genres do not.
+	Score float64 `json:"score"`
+	// Whether naming the tag gives away the plot
+	IsSpoiler bool `json:"isSpoiler"`
+}
+
 type UserAnime struct {
 	AnimeID string `json:"animeID"`
 	Anime   *Anime `json:"anime,omitempty"`
@@ -433,6 +460,12 @@ type Work struct {
 	Ranking   *int     `json:"ranking,omitempty"`
 	Members   *int     `json:"members,omitempty"`
 	Favorites *int     `json:"favorites,omitempty"`
+	// Tags of the work, by name, strongest first. Spoiler tags included, as on Anime.tags.
+	Tags []string `json:"tags,omitempty"`
+	// The work's tags with their category and how strongly the work carries
+	// each, strongest first. Spoiler tags are left out unless includeSpoilers is
+	// true.
+	TagDetails []*TagDetail `json:"tagDetails,omitempty"`
 	// Every anime adapted from this work, oldest first.
 	//
 	// This is the point of modelling works at all: Fruits Basket in 2001 and 2019,

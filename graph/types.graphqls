@@ -16,6 +16,32 @@ enum AirType {
     DUB
 }
 
+"""
+One tag on an anime or a work: the shared vocabulary both are tagged from, so
+"Isekai" on a light novel and on its anime are the same tag.
+"""
+type TagDetail {
+    """
+    Stable identifier for the tag, e.g. "time-travel". Null for tags known only
+    by name, from before the tag vocabulary existed; callers should fall back
+    to name.
+    """
+    slug: String
+    "Display name"
+    name: String!
+    "genre, theme, demographic, setting, content or format. Null where slug is."
+    category: String
+    "Whether the tag marks adult content"
+    isAdult: Boolean!
+    """
+    How strongly the title carries the tag, 0 to 1. 1 where the source does not
+    rank its tags, as MyAnimeList's genres do not.
+    """
+    score: Float!
+    "Whether naming the tag gives away the plot"
+    isSpoiler: Boolean!
+}
+
 "Streaming platform where an anime is available"
 type StreamingPlatform {
     "Platform identifier (e.g., crunchyroll, netflix)"
@@ -119,6 +145,15 @@ type Anime @key(fields: "id") {
     imageUrl: String
     "Tags of the anime"
     tags: [String!] @goField(forceResolver: true)
+    """
+    The anime's tags with their category and how strongly the anime carries
+    each, strongest first.
+
+    Spoiler tags (a twist, a death) are left out unless includeSpoilers is
+    true. tags lists every name, spoilers included; this is the field to use
+    when the difference matters.
+    """
+    tagDetails(includeSpoilers: Boolean = false): [TagDetail!] @goField(forceResolver: true)
     "Studios of the anime"
     studios: [String!]
     "Anime status (finished, airing, upcoming)"
@@ -253,6 +288,15 @@ type Work @key(fields: "id") {
     ranking: Int
     members: Int
     favorites: Int
+
+    "Tags of the work, by name, strongest first. Spoiler tags included, as on Anime.tags."
+    tags: [String!] @goField(forceResolver: true)
+    """
+    The work's tags with their category and how strongly the work carries
+    each, strongest first. Spoiler tags are left out unless includeSpoilers is
+    true.
+    """
+    tagDetails(includeSpoilers: Boolean = false): [TagDetail!] @goField(forceResolver: true)
 
     """
     Every anime adapted from this work, oldest first.

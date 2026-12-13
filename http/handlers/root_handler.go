@@ -22,9 +22,10 @@ import (
 	"github.com/weeb-vip/anime-api/internal/db/repositories/anime_staff"
 	"github.com/weeb-vip/anime-api/internal/db/repositories/anime_streaming_platform"
 	"github.com/weeb-vip/anime-api/internal/db/repositories/anime_tag"
-	"github.com/weeb-vip/anime-api/internal/db/repositories/episode_air_time"
-	workrepo "github.com/weeb-vip/anime-api/internal/db/repositories/work"
 	cataloguestatsrepo "github.com/weeb-vip/anime-api/internal/db/repositories/catalogue_stats"
+	"github.com/weeb-vip/anime-api/internal/db/repositories/episode_air_time"
+	"github.com/weeb-vip/anime-api/internal/db/repositories/tag_detail"
+	workrepo "github.com/weeb-vip/anime-api/internal/db/repositories/work"
 	"github.com/weeb-vip/anime-api/internal/directives"
 	"github.com/weeb-vip/anime-api/internal/loaders"
 	"github.com/weeb-vip/anime-api/internal/logger"
@@ -33,8 +34,8 @@ import (
 	anime_character_staff_link2 "github.com/weeb-vip/anime-api/internal/services/anime_character_staff_link"
 	anime_season_service "github.com/weeb-vip/anime-api/internal/services/anime_season"
 	anime_staff2 "github.com/weeb-vip/anime-api/internal/services/anime_staff"
-	"github.com/weeb-vip/anime-api/internal/services/episodes"
 	cataloguestatsservice "github.com/weeb-vip/anime-api/internal/services/catalogue_stats"
+	"github.com/weeb-vip/anime-api/internal/services/episodes"
 	workservice "github.com/weeb-vip/anime-api/internal/services/work"
 )
 
@@ -92,6 +93,7 @@ func BuildRootHandler(conf config.Config) http.Handler {
 	animeSeasonRepository := anime_season.NewAnimeSeasonRepository(database)
 	animeSeasonService := anime_season_service.NewAnimeSeasonService(animeSeasonRepository)
 	animeTagRepository := anime_tag.NewAnimeTagRepository(database)
+	tagDetailRepository := tag_detail.NewTagDetailRepository(database)
 	animeScheduleRepository := anime_schedule.NewAnimeScheduleRepository(database)
 	animeStreamingPlatformRepository := anime_streaming_platform.NewAnimeStreamingPlatformRepository(database)
 	animeFanartRepository := anime_fanart.NewAnimeFanartRepository(database)
@@ -107,6 +109,7 @@ func BuildRootHandler(conf config.Config) http.Handler {
 		AnimeStaffService:                  animeStaffService,
 		AnimeSeasonService:                 animeSeasonService,
 		AnimeTagRepository:                 animeTagRepository,
+		TagDetailRepository:                tagDetailRepository,
 		AnimeScheduleRepository:            animeScheduleRepository,
 		AnimeStreamingPlatformRepository:   animeStreamingPlatformRepository,
 		AnimeFanartRepository:              animeFanartRepository,
@@ -129,6 +132,7 @@ func BuildRootHandler(conf config.Config) http.Handler {
 	return requestinfo.Handler()(loaders.Middleware(animeService, loaders.Batchers{
 		Tags:               animeTagRepository,
 		StreamingPlatforms: animeStreamingPlatformRepository,
+		TagDetails:         tagDetailRepository,
 	}, srv))
 }
 
@@ -176,6 +180,7 @@ func BuildRootHandlerWithContext(ctx context.Context, conf config.Config) http.H
 	animeSeasonRepository := anime_season.NewAnimeSeasonRepository(database)
 	animeSeasonService := anime_season_service.NewAnimeSeasonService(animeSeasonRepository)
 	animeTagRepository := anime_tag.NewAnimeTagRepository(database)
+	tagDetailRepository := tag_detail.NewTagDetailRepository(database)
 	animeScheduleRepository := anime_schedule.NewAnimeScheduleRepository(database)
 	animeStreamingPlatformRepository := anime_streaming_platform.NewAnimeStreamingPlatformRepository(database)
 	animeFanartRepository := anime_fanart.NewAnimeFanartRepository(database)
@@ -191,6 +196,7 @@ func BuildRootHandlerWithContext(ctx context.Context, conf config.Config) http.H
 		AnimeStaffService:                  animeStaffService,
 		AnimeSeasonService:                 animeSeasonService,
 		AnimeTagRepository:                 animeTagRepository,
+		TagDetailRepository:                tagDetailRepository,
 		AnimeScheduleRepository:            animeScheduleRepository,
 		AnimeStreamingPlatformRepository:   animeStreamingPlatformRepository,
 		AnimeFanartRepository:              animeFanartRepository,
@@ -215,5 +221,6 @@ func BuildRootHandlerWithContext(ctx context.Context, conf config.Config) http.H
 	return requestinfo.Handler()(loaders.Middleware(animeService, loaders.Batchers{
 		Tags:               animeTagRepository,
 		StreamingPlatforms: animeStreamingPlatformRepository,
+		TagDetails:         tagDetailRepository,
 	}, srv))
 }
