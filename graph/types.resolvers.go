@@ -42,6 +42,11 @@ func (r *animeResolver) Tags(ctx context.Context, obj *model.Anime) ([]string, e
 	return tags, nil
 }
 
+// TagDetails is the resolver for the tagDetails field.
+func (r *animeResolver) TagDetails(ctx context.Context, obj *model.Anime, includeSpoilers *bool) ([]*model.TagDetail, error) {
+	return resolvers.TagDetailsForAnime(ctx, r.TagDetailRepository, obj.ID, includeSpoilers)
+}
+
 // Episodes is the resolver for the episodes field.
 func (r *animeResolver) Episodes(ctx context.Context, obj *model.Anime) ([]*model.Episode, error) {
 	// Check if episodes are already in the Episodes field (preloaded)
@@ -208,6 +213,16 @@ func (r *userAnimeResolver) Anime(ctx context.Context, obj *model.UserAnime) (*m
 // Work is the resolver for the work field.
 func (r *userWorkResolver) Work(ctx context.Context, obj *model.UserWork) (*model.Work, error) {
 	return resolvers.WorkByID(ctx, r.WorkService, obj.WorkID)
+}
+
+// Tags is the resolver for the tags field.
+func (r *workResolver) Tags(ctx context.Context, obj *model.Work) ([]string, error) {
+	return resolvers.TagNamesForWork(ctx, r.TagDetailRepository, obj.ID)
+}
+
+// TagDetails is the resolver for the tagDetails field.
+func (r *workResolver) TagDetails(ctx context.Context, obj *model.Work, includeSpoilers *bool) ([]*model.TagDetail, error) {
+	return resolvers.TagDetailsForWork(ctx, r.TagDetailRepository, obj.ID, includeSpoilers)
 }
 
 // Adaptations is the resolver for the adaptations field.

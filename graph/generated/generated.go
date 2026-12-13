@@ -95,6 +95,7 @@ type ComplexityRoot struct {
 		StartDate          func(childComplexity int) int
 		StreamingPlatforms func(childComplexity int) int
 		Studios            func(childComplexity int) int
+		TagDetails         func(childComplexity int, includeSpoilers *bool) int
 		Tags               func(childComplexity int) int
 		Thetvdbid          func(childComplexity int) int
 		TitleEn            func(childComplexity int) int
@@ -270,6 +271,15 @@ type ComplexityRoot struct {
 		URL      func(childComplexity int) int
 	}
 
+	TagDetail struct {
+		Category  func(childComplexity int) int
+		IsAdult   func(childComplexity int) int
+		IsSpoiler func(childComplexity int) int
+		Name      func(childComplexity int) int
+		Score     func(childComplexity int) int
+		Slug      func(childComplexity int) int
+	}
+
 	UserAnime struct {
 		Anime   func(childComplexity int) int
 		AnimeID func(childComplexity int) int
@@ -299,6 +309,8 @@ type ComplexityRoot struct {
 		Serialization func(childComplexity int) int
 		Status        func(childComplexity int) int
 		Synopsis      func(childComplexity int) int
+		TagDetails    func(childComplexity int, includeSpoilers *bool) int
+		Tags          func(childComplexity int) int
 		TitleEn       func(childComplexity int) int
 		TitleJp       func(childComplexity int) int
 		TitleSynonyms func(childComplexity int) int
@@ -324,6 +336,7 @@ type AnimeResolver interface {
 	SourceWork(ctx context.Context, obj *model.Anime) (*model.Work, error)
 
 	Tags(ctx context.Context, obj *model.Anime) ([]string, error)
+	TagDetails(ctx context.Context, obj *model.Anime, includeSpoilers *bool) ([]*model.TagDetail, error)
 
 	Episodes(ctx context.Context, obj *model.Anime) ([]*model.Episode, error)
 
@@ -383,6 +396,8 @@ type UserWorkResolver interface {
 	Work(ctx context.Context, obj *model.UserWork) (*model.Work, error)
 }
 type WorkResolver interface {
+	Tags(ctx context.Context, obj *model.Work) ([]string, error)
+	TagDetails(ctx context.Context, obj *model.Work, includeSpoilers *bool) ([]*model.TagDetail, error)
 	Adaptations(ctx context.Context, obj *model.Work, limit *int) ([]*model.Anime, error)
 	CharacterPage(ctx context.Context, obj *model.Work, page *int, perPage *int, role *model.CharacterRole) (*model.CharacterWithStaffPage, error)
 }
@@ -651,6 +666,18 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 		}
 
 		return e.complexity.Anime.Studios(childComplexity), true
+
+	case "Anime.tagDetails":
+		if e.complexity.Anime.TagDetails == nil {
+			break
+		}
+
+		args, err := ec.field_Anime_tagDetails_args(context.TODO(), rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Anime.TagDetails(childComplexity, args["includeSpoilers"].(*bool)), true
 
 	case "Anime.tags":
 		if e.complexity.Anime.Tags == nil {
@@ -1641,6 +1668,48 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 
 		return e.complexity.StreamingPlatform.URL(childComplexity), true
 
+	case "TagDetail.category":
+		if e.complexity.TagDetail.Category == nil {
+			break
+		}
+
+		return e.complexity.TagDetail.Category(childComplexity), true
+
+	case "TagDetail.isAdult":
+		if e.complexity.TagDetail.IsAdult == nil {
+			break
+		}
+
+		return e.complexity.TagDetail.IsAdult(childComplexity), true
+
+	case "TagDetail.isSpoiler":
+		if e.complexity.TagDetail.IsSpoiler == nil {
+			break
+		}
+
+		return e.complexity.TagDetail.IsSpoiler(childComplexity), true
+
+	case "TagDetail.name":
+		if e.complexity.TagDetail.Name == nil {
+			break
+		}
+
+		return e.complexity.TagDetail.Name(childComplexity), true
+
+	case "TagDetail.score":
+		if e.complexity.TagDetail.Score == nil {
+			break
+		}
+
+		return e.complexity.TagDetail.Score(childComplexity), true
+
+	case "TagDetail.slug":
+		if e.complexity.TagDetail.Slug == nil {
+			break
+		}
+
+		return e.complexity.TagDetail.Slug(childComplexity), true
+
 	case "UserAnime.anime":
 		if e.complexity.UserAnime.Anime == nil {
 			break
@@ -1804,6 +1873,25 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 		}
 
 		return e.complexity.Work.Synopsis(childComplexity), true
+
+	case "Work.tagDetails":
+		if e.complexity.Work.TagDetails == nil {
+			break
+		}
+
+		args, err := ec.field_Work_tagDetails_args(context.TODO(), rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Work.TagDetails(childComplexity, args["includeSpoilers"].(*bool)), true
+
+	case "Work.tags":
+		if e.complexity.Work.Tags == nil {
+			break
+		}
+
+		return e.complexity.Work.Tags(childComplexity), true
 
 	case "Work.titleEn":
 		if e.complexity.Work.TitleEn == nil {
@@ -2164,6 +2252,32 @@ enum AirType {
     DUB
 }
 
+"""
+One tag on an anime or a work: the shared vocabulary both are tagged from, so
+"Isekai" on a light novel and on its anime are the same tag.
+"""
+type TagDetail {
+    """
+    Stable identifier for the tag, e.g. "time-travel". Null for tags known only
+    by name, from before the tag vocabulary existed; callers should fall back
+    to name.
+    """
+    slug: String
+    "Display name"
+    name: String!
+    "genre, theme, demographic, setting, content or format. Null where slug is."
+    category: String
+    "Whether the tag marks adult content"
+    isAdult: Boolean!
+    """
+    How strongly the title carries the tag, 0 to 1. 1 where the source does not
+    rank its tags, as MyAnimeList's genres do not.
+    """
+    score: Float!
+    "Whether naming the tag gives away the plot"
+    isSpoiler: Boolean!
+}
+
 "Streaming platform where an anime is available"
 type StreamingPlatform {
     "Platform identifier (e.g., crunchyroll, netflix)"
@@ -2267,6 +2381,15 @@ type Anime @key(fields: "id") {
     imageUrl: String
     "Tags of the anime"
     tags: [String!] @goField(forceResolver: true)
+    """
+    The anime's tags with their category and how strongly the anime carries
+    each, strongest first.
+
+    Spoiler tags (a twist, a death) are left out unless includeSpoilers is
+    true. tags lists every name, spoilers included; this is the field to use
+    when the difference matters.
+    """
+    tagDetails(includeSpoilers: Boolean = false): [TagDetail!] @goField(forceResolver: true)
     "Studios of the anime"
     studios: [String!]
     "Anime status (finished, airing, upcoming)"
@@ -2401,6 +2524,15 @@ type Work @key(fields: "id") {
     ranking: Int
     members: Int
     favorites: Int
+
+    "Tags of the work, by name, strongest first. Spoiler tags included, as on Anime.tags."
+    tags: [String!] @goField(forceResolver: true)
+    """
+    The work's tags with their category and how strongly the work carries
+    each, strongest first. Spoiler tags are left out unless includeSpoilers is
+    true.
+    """
+    tagDetails(includeSpoilers: Boolean = false): [TagDetail!] @goField(forceResolver: true)
 
     """
     Every anime adapted from this work, oldest first.
@@ -2898,6 +3030,21 @@ func (ec *executionContext) field_Anime_relatedAnime_args(ctx context.Context, r
 		}
 	}
 	args["limit"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Anime_tagDetails_args(ctx context.Context, rawArgs map[string]interface{}) (map[string]interface{}, error) {
+	var err error
+	args := map[string]interface{}{}
+	var arg0 *bool
+	if tmp, ok := rawArgs["includeSpoilers"]; ok {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("includeSpoilers"))
+		arg0, err = ec.unmarshalOBoolean2ᚖbool(ctx, tmp)
+		if err != nil {
+			return nil, err
+		}
+	}
+	args["includeSpoilers"] = arg0
 	return args, nil
 }
 
@@ -3465,6 +3612,21 @@ func (ec *executionContext) field_Work_characterPage_args(ctx context.Context, r
 		}
 	}
 	args["role"] = arg2
+	return args, nil
+}
+
+func (ec *executionContext) field_Work_tagDetails_args(ctx context.Context, rawArgs map[string]interface{}) (map[string]interface{}, error) {
+	var err error
+	args := map[string]interface{}{}
+	var arg0 *bool
+	if tmp, ok := rawArgs["includeSpoilers"]; ok {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("includeSpoilers"))
+		arg0, err = ec.unmarshalOBoolean2ᚖbool(ctx, tmp)
+		if err != nil {
+			return nil, err
+		}
+	}
+	args["includeSpoilers"] = arg0
 	return args, nil
 }
 
@@ -4059,6 +4221,10 @@ func (ec *executionContext) fieldContext_Anime_sourceWork(ctx context.Context, f
 				return ec.fieldContext_Work_members(ctx, field)
 			case "favorites":
 				return ec.fieldContext_Work_favorites(ctx, field)
+			case "tags":
+				return ec.fieldContext_Work_tags(ctx, field)
+			case "tagDetails":
+				return ec.fieldContext_Work_tagDetails(ctx, field)
 			case "adaptations":
 				return ec.fieldContext_Work_adaptations(ctx, field)
 			case "characterPage":
@@ -4439,6 +4605,72 @@ func (ec *executionContext) fieldContext_Anime_tags(ctx context.Context, field g
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("field of type String does not have child fields")
 		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Anime_tagDetails(ctx context.Context, field graphql.CollectedField, obj *model.Anime) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_Anime_tagDetails(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return ec.resolvers.Anime().TagDetails(rctx, obj, fc.Args["includeSpoilers"].(*bool))
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		return graphql.Null
+	}
+	res := resTmp.([]*model.TagDetail)
+	fc.Result = res
+	return ec.marshalOTagDetail2ᚕᚖgithubᚗcomᚋweebᚑvipᚋanimeᚑapiᚋgraphᚋmodelᚐTagDetailᚄ(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_Anime_tagDetails(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Anime",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "slug":
+				return ec.fieldContext_TagDetail_slug(ctx, field)
+			case "name":
+				return ec.fieldContext_TagDetail_name(ctx, field)
+			case "category":
+				return ec.fieldContext_TagDetail_category(ctx, field)
+			case "isAdult":
+				return ec.fieldContext_TagDetail_isAdult(ctx, field)
+			case "score":
+				return ec.fieldContext_TagDetail_score(ctx, field)
+			case "isSpoiler":
+				return ec.fieldContext_TagDetail_isSpoiler(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type TagDetail", field.Name)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Anime_tagDetails_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
 	}
 	return fc, nil
 }
@@ -8082,6 +8314,8 @@ func (ec *executionContext) fieldContext_Entity_findAnimeByID(ctx context.Contex
 				return ec.fieldContext_Anime_imageUrl(ctx, field)
 			case "tags":
 				return ec.fieldContext_Anime_tags(ctx, field)
+			case "tagDetails":
+				return ec.fieldContext_Anime_tagDetails(ctx, field)
 			case "studios":
 				return ec.fieldContext_Anime_studios(ctx, field)
 			case "animeStatus":
@@ -8428,6 +8662,10 @@ func (ec *executionContext) fieldContext_Entity_findWorkByID(ctx context.Context
 				return ec.fieldContext_Work_members(ctx, field)
 			case "favorites":
 				return ec.fieldContext_Work_favorites(ctx, field)
+			case "tags":
+				return ec.fieldContext_Work_tags(ctx, field)
+			case "tagDetails":
+				return ec.fieldContext_Work_tagDetails(ctx, field)
 			case "adaptations":
 				return ec.fieldContext_Work_adaptations(ctx, field)
 			case "characterPage":
@@ -9452,6 +9690,8 @@ func (ec *executionContext) fieldContext_Query_dbSearch(ctx context.Context, fie
 				return ec.fieldContext_Anime_imageUrl(ctx, field)
 			case "tags":
 				return ec.fieldContext_Anime_tags(ctx, field)
+			case "tagDetails":
+				return ec.fieldContext_Anime_tagDetails(ctx, field)
 			case "studios":
 				return ec.fieldContext_Anime_studios(ctx, field)
 			case "animeStatus":
@@ -9633,6 +9873,8 @@ func (ec *executionContext) fieldContext_Query_anime(ctx context.Context, field 
 				return ec.fieldContext_Anime_imageUrl(ctx, field)
 			case "tags":
 				return ec.fieldContext_Anime_tags(ctx, field)
+			case "tagDetails":
+				return ec.fieldContext_Anime_tagDetails(ctx, field)
 			case "studios":
 				return ec.fieldContext_Anime_studios(ctx, field)
 			case "animeStatus":
@@ -9761,6 +10003,8 @@ func (ec *executionContext) fieldContext_Query_animeBySlug(ctx context.Context, 
 				return ec.fieldContext_Anime_imageUrl(ctx, field)
 			case "tags":
 				return ec.fieldContext_Anime_tags(ctx, field)
+			case "tagDetails":
+				return ec.fieldContext_Anime_tagDetails(ctx, field)
 			case "studios":
 				return ec.fieldContext_Anime_studios(ctx, field)
 			case "animeStatus":
@@ -9892,6 +10136,8 @@ func (ec *executionContext) fieldContext_Query_animeBySeriesId(ctx context.Conte
 				return ec.fieldContext_Anime_imageUrl(ctx, field)
 			case "tags":
 				return ec.fieldContext_Anime_tags(ctx, field)
+			case "tagDetails":
+				return ec.fieldContext_Anime_tagDetails(ctx, field)
 			case "studios":
 				return ec.fieldContext_Anime_studios(ctx, field)
 			case "animeStatus":
@@ -10020,6 +10266,8 @@ func (ec *executionContext) fieldContext_Query_newestAnime(ctx context.Context, 
 				return ec.fieldContext_Anime_imageUrl(ctx, field)
 			case "tags":
 				return ec.fieldContext_Anime_tags(ctx, field)
+			case "tagDetails":
+				return ec.fieldContext_Anime_tagDetails(ctx, field)
 			case "studios":
 				return ec.fieldContext_Anime_studios(ctx, field)
 			case "animeStatus":
@@ -10148,6 +10396,8 @@ func (ec *executionContext) fieldContext_Query_topRatedAnime(ctx context.Context
 				return ec.fieldContext_Anime_imageUrl(ctx, field)
 			case "tags":
 				return ec.fieldContext_Anime_tags(ctx, field)
+			case "tagDetails":
+				return ec.fieldContext_Anime_tagDetails(ctx, field)
 			case "studios":
 				return ec.fieldContext_Anime_studios(ctx, field)
 			case "animeStatus":
@@ -10276,6 +10526,8 @@ func (ec *executionContext) fieldContext_Query_mostPopularAnime(ctx context.Cont
 				return ec.fieldContext_Anime_imageUrl(ctx, field)
 			case "tags":
 				return ec.fieldContext_Anime_tags(ctx, field)
+			case "tagDetails":
+				return ec.fieldContext_Anime_tagDetails(ctx, field)
 			case "studios":
 				return ec.fieldContext_Anime_studios(ctx, field)
 			case "animeStatus":
@@ -10624,6 +10876,8 @@ func (ec *executionContext) fieldContext_Query_currentlyAiring(ctx context.Conte
 				return ec.fieldContext_Anime_imageUrl(ctx, field)
 			case "tags":
 				return ec.fieldContext_Anime_tags(ctx, field)
+			case "tagDetails":
+				return ec.fieldContext_Anime_tagDetails(ctx, field)
 			case "studios":
 				return ec.fieldContext_Anime_studios(ctx, field)
 			case "animeStatus":
@@ -10752,6 +11006,8 @@ func (ec *executionContext) fieldContext_Query_animeBySeasons(ctx context.Contex
 				return ec.fieldContext_Anime_imageUrl(ctx, field)
 			case "tags":
 				return ec.fieldContext_Anime_tags(ctx, field)
+			case "tagDetails":
+				return ec.fieldContext_Anime_tagDetails(ctx, field)
 			case "studios":
 				return ec.fieldContext_Anime_studios(ctx, field)
 			case "animeStatus":
@@ -10880,6 +11136,8 @@ func (ec *executionContext) fieldContext_Query_animeBySeasonAndYear(ctx context.
 				return ec.fieldContext_Anime_imageUrl(ctx, field)
 			case "tags":
 				return ec.fieldContext_Anime_tags(ctx, field)
+			case "tagDetails":
+				return ec.fieldContext_Anime_tagDetails(ctx, field)
 			case "studios":
 				return ec.fieldContext_Anime_studios(ctx, field)
 			case "animeStatus":
@@ -11313,6 +11571,10 @@ func (ec *executionContext) fieldContext_Query_workBySlug(ctx context.Context, f
 				return ec.fieldContext_Work_members(ctx, field)
 			case "favorites":
 				return ec.fieldContext_Work_favorites(ctx, field)
+			case "tags":
+				return ec.fieldContext_Work_tags(ctx, field)
+			case "tagDetails":
+				return ec.fieldContext_Work_tagDetails(ctx, field)
 			case "adaptations":
 				return ec.fieldContext_Work_adaptations(ctx, field)
 			case "characterPage":
@@ -11417,6 +11679,10 @@ func (ec *executionContext) fieldContext_Query_currentlyPublishingWorks(ctx cont
 				return ec.fieldContext_Work_members(ctx, field)
 			case "favorites":
 				return ec.fieldContext_Work_favorites(ctx, field)
+			case "tags":
+				return ec.fieldContext_Work_tags(ctx, field)
+			case "tagDetails":
+				return ec.fieldContext_Work_tagDetails(ctx, field)
 			case "adaptations":
 				return ec.fieldContext_Work_adaptations(ctx, field)
 			case "characterPage":
@@ -11902,6 +12168,8 @@ func (ec *executionContext) fieldContext_RelatedAnime_anime(ctx context.Context,
 				return ec.fieldContext_Anime_imageUrl(ctx, field)
 			case "tags":
 				return ec.fieldContext_Anime_tags(ctx, field)
+			case "tagDetails":
+				return ec.fieldContext_Anime_tagDetails(ctx, field)
 			case "studios":
 				return ec.fieldContext_Anime_studios(ctx, field)
 			case "animeStatus":
@@ -12143,6 +12411,8 @@ func (ec *executionContext) fieldContext_StaffRole_anime(ctx context.Context, fi
 				return ec.fieldContext_Anime_imageUrl(ctx, field)
 			case "tags":
 				return ec.fieldContext_Anime_tags(ctx, field)
+			case "tagDetails":
+				return ec.fieldContext_Anime_tagDetails(ctx, field)
 			case "studios":
 				return ec.fieldContext_Anime_studios(ctx, field)
 			case "animeStatus":
@@ -12325,6 +12595,264 @@ func (ec *executionContext) fieldContext_StreamingPlatform_url(ctx context.Conte
 	return fc, nil
 }
 
+func (ec *executionContext) _TagDetail_slug(ctx context.Context, field graphql.CollectedField, obj *model.TagDetail) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_TagDetail_slug(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Slug, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		return graphql.Null
+	}
+	res := resTmp.(*string)
+	fc.Result = res
+	return ec.marshalOString2ᚖstring(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_TagDetail_slug(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "TagDetail",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _TagDetail_name(ctx context.Context, field graphql.CollectedField, obj *model.TagDetail) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_TagDetail_name(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Name, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(string)
+	fc.Result = res
+	return ec.marshalNString2string(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_TagDetail_name(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "TagDetail",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _TagDetail_category(ctx context.Context, field graphql.CollectedField, obj *model.TagDetail) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_TagDetail_category(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Category, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		return graphql.Null
+	}
+	res := resTmp.(*string)
+	fc.Result = res
+	return ec.marshalOString2ᚖstring(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_TagDetail_category(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "TagDetail",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _TagDetail_isAdult(ctx context.Context, field graphql.CollectedField, obj *model.TagDetail) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_TagDetail_isAdult(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.IsAdult, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(bool)
+	fc.Result = res
+	return ec.marshalNBoolean2bool(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_TagDetail_isAdult(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "TagDetail",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _TagDetail_score(ctx context.Context, field graphql.CollectedField, obj *model.TagDetail) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_TagDetail_score(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Score, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(float64)
+	fc.Result = res
+	return ec.marshalNFloat2float64(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_TagDetail_score(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "TagDetail",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Float does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _TagDetail_isSpoiler(ctx context.Context, field graphql.CollectedField, obj *model.TagDetail) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_TagDetail_isSpoiler(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.IsSpoiler, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(bool)
+	fc.Result = res
+	return ec.marshalNBoolean2bool(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_TagDetail_isSpoiler(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "TagDetail",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _UserAnime_animeID(ctx context.Context, field graphql.CollectedField, obj *model.UserAnime) (ret graphql.Marshaler) {
 	fc, err := ec.fieldContext_UserAnime_animeID(ctx, field)
 	if err != nil {
@@ -12433,6 +12961,8 @@ func (ec *executionContext) fieldContext_UserAnime_anime(ctx context.Context, fi
 				return ec.fieldContext_Anime_imageUrl(ctx, field)
 			case "tags":
 				return ec.fieldContext_Anime_tags(ctx, field)
+			case "tagDetails":
+				return ec.fieldContext_Anime_tagDetails(ctx, field)
 			case "studios":
 				return ec.fieldContext_Anime_studios(ctx, field)
 			case "animeStatus":
@@ -12608,6 +13138,10 @@ func (ec *executionContext) fieldContext_UserWork_work(ctx context.Context, fiel
 				return ec.fieldContext_Work_members(ctx, field)
 			case "favorites":
 				return ec.fieldContext_Work_favorites(ctx, field)
+			case "tags":
+				return ec.fieldContext_Work_tags(ctx, field)
+			case "tagDetails":
+				return ec.fieldContext_Work_tagDetails(ctx, field)
 			case "adaptations":
 				return ec.fieldContext_Work_adaptations(ctx, field)
 			case "characterPage":
@@ -13490,6 +14024,113 @@ func (ec *executionContext) fieldContext_Work_favorites(ctx context.Context, fie
 	return fc, nil
 }
 
+func (ec *executionContext) _Work_tags(ctx context.Context, field graphql.CollectedField, obj *model.Work) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_Work_tags(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return ec.resolvers.Work().Tags(rctx, obj)
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		return graphql.Null
+	}
+	res := resTmp.([]string)
+	fc.Result = res
+	return ec.marshalOString2ᚕstringᚄ(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_Work_tags(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Work",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Work_tagDetails(ctx context.Context, field graphql.CollectedField, obj *model.Work) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_Work_tagDetails(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return ec.resolvers.Work().TagDetails(rctx, obj, fc.Args["includeSpoilers"].(*bool))
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		return graphql.Null
+	}
+	res := resTmp.([]*model.TagDetail)
+	fc.Result = res
+	return ec.marshalOTagDetail2ᚕᚖgithubᚗcomᚋweebᚑvipᚋanimeᚑapiᚋgraphᚋmodelᚐTagDetailᚄ(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_Work_tagDetails(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Work",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "slug":
+				return ec.fieldContext_TagDetail_slug(ctx, field)
+			case "name":
+				return ec.fieldContext_TagDetail_name(ctx, field)
+			case "category":
+				return ec.fieldContext_TagDetail_category(ctx, field)
+			case "isAdult":
+				return ec.fieldContext_TagDetail_isAdult(ctx, field)
+			case "score":
+				return ec.fieldContext_TagDetail_score(ctx, field)
+			case "isSpoiler":
+				return ec.fieldContext_TagDetail_isSpoiler(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type TagDetail", field.Name)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Work_tagDetails_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Work_adaptations(ctx context.Context, field graphql.CollectedField, obj *model.Work) (ret graphql.Marshaler) {
 	fc, err := ec.fieldContext_Work_adaptations(ctx, field)
 	if err != nil {
@@ -13554,6 +14195,8 @@ func (ec *executionContext) fieldContext_Work_adaptations(ctx context.Context, f
 				return ec.fieldContext_Anime_imageUrl(ctx, field)
 			case "tags":
 				return ec.fieldContext_Anime_tags(ctx, field)
+			case "tagDetails":
+				return ec.fieldContext_Anime_tagDetails(ctx, field)
 			case "studios":
 				return ec.fieldContext_Anime_studios(ctx, field)
 			case "animeStatus":
@@ -13849,6 +14492,10 @@ func (ec *executionContext) fieldContext_WorkPage_works(ctx context.Context, fie
 				return ec.fieldContext_Work_members(ctx, field)
 			case "favorites":
 				return ec.fieldContext_Work_favorites(ctx, field)
+			case "tags":
+				return ec.fieldContext_Work_tags(ctx, field)
+			case "tagDetails":
+				return ec.fieldContext_Work_tagDetails(ctx, field)
 			case "adaptations":
 				return ec.fieldContext_Work_adaptations(ctx, field)
 			case "characterPage":
@@ -16239,6 +16886,39 @@ func (ec *executionContext) _Anime(ctx context.Context, sel ast.SelectionSet, ob
 			}
 
 			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "tagDetails":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Anime_tagDetails(ctx, field, obj)
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
 		case "studios":
 			out.Values[i] = ec._Anime_studios(ctx, field, obj)
 		case "animeStatus":
@@ -18098,6 +18778,64 @@ func (ec *executionContext) _StreamingPlatform(ctx context.Context, sel ast.Sele
 	return out
 }
 
+var tagDetailImplementors = []string{"TagDetail"}
+
+func (ec *executionContext) _TagDetail(ctx context.Context, sel ast.SelectionSet, obj *model.TagDetail) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, tagDetailImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("TagDetail")
+		case "slug":
+			out.Values[i] = ec._TagDetail_slug(ctx, field, obj)
+		case "name":
+			out.Values[i] = ec._TagDetail_name(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "category":
+			out.Values[i] = ec._TagDetail_category(ctx, field, obj)
+		case "isAdult":
+			out.Values[i] = ec._TagDetail_isAdult(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "score":
+			out.Values[i] = ec._TagDetail_score(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "isSpoiler":
+			out.Values[i] = ec._TagDetail_isSpoiler(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
 var userAnimeImplementors = []string{"UserAnime", "_Entity"}
 
 func (ec *executionContext) _UserAnime(ctx context.Context, sel ast.SelectionSet, obj *model.UserAnime) graphql.Marshaler {
@@ -18301,6 +19039,72 @@ func (ec *executionContext) _Work(ctx context.Context, sel ast.SelectionSet, obj
 			out.Values[i] = ec._Work_members(ctx, field, obj)
 		case "favorites":
 			out.Values[i] = ec._Work_favorites(ctx, field, obj)
+		case "tags":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Work_tags(ctx, field, obj)
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "tagDetails":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Work_tagDetails(ctx, field, obj)
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
 		case "adaptations":
 			field := field
 
@@ -19156,6 +19960,21 @@ func (ec *executionContext) marshalNFanart2ᚖgithubᚗcomᚋweebᚑvipᚋanime�
 	return ec._Fanart(ctx, sel, v)
 }
 
+func (ec *executionContext) unmarshalNFloat2float64(ctx context.Context, v interface{}) (float64, error) {
+	res, err := graphql.UnmarshalFloatContext(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNFloat2float64(ctx context.Context, sel ast.SelectionSet, v float64) graphql.Marshaler {
+	res := graphql.MarshalFloatContext(v)
+	if res == graphql.Null {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
+		}
+	}
+	return graphql.WrapContextMarshaler(ctx, res)
+}
+
 func (ec *executionContext) unmarshalNID2string(ctx context.Context, v interface{}) (string, error) {
 	res, err := graphql.UnmarshalID(v)
 	return res, graphql.ErrorOnPath(ctx, err)
@@ -19244,6 +20063,16 @@ func (ec *executionContext) marshalNString2string(ctx context.Context, sel ast.S
 		}
 	}
 	return res
+}
+
+func (ec *executionContext) marshalNTagDetail2ᚖgithubᚗcomᚋweebᚑvipᚋanimeᚑapiᚋgraphᚋmodelᚐTagDetail(ctx context.Context, sel ast.SelectionSet, v *model.TagDetail) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._TagDetail(ctx, sel, v)
 }
 
 func (ec *executionContext) unmarshalNTime2timeᚐTime(ctx context.Context, v interface{}) (time.Time, error) {
@@ -20425,6 +21254,53 @@ func (ec *executionContext) marshalOString2ᚖstring(ctx context.Context, sel as
 	}
 	res := graphql.MarshalString(*v)
 	return res
+}
+
+func (ec *executionContext) marshalOTagDetail2ᚕᚖgithubᚗcomᚋweebᚑvipᚋanimeᚑapiᚋgraphᚋmodelᚐTagDetailᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.TagDetail) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	ret := make(graphql.Array, len(v))
+	var wg sync.WaitGroup
+	isLen1 := len(v) == 1
+	if !isLen1 {
+		wg.Add(len(v))
+	}
+	for i := range v {
+		i := i
+		fc := &graphql.FieldContext{
+			Index:  &i,
+			Result: &v[i],
+		}
+		ctx := graphql.WithFieldContext(ctx, fc)
+		f := func(i int) {
+			defer func() {
+				if r := recover(); r != nil {
+					ec.Error(ctx, ec.Recover(ctx, r))
+					ret = nil
+				}
+			}()
+			if !isLen1 {
+				defer wg.Done()
+			}
+			ret[i] = ec.marshalNTagDetail2ᚖgithubᚗcomᚋweebᚑvipᚋanimeᚑapiᚋgraphᚋmodelᚐTagDetail(ctx, sel, v[i])
+		}
+		if isLen1 {
+			f(i)
+		} else {
+			go f(i)
+		}
+
+	}
+	wg.Wait()
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
 }
 
 func (ec *executionContext) unmarshalOTime2ᚖtimeᚐTime(ctx context.Context, v interface{}) (*time.Time, error) {

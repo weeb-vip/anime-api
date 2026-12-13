@@ -11,6 +11,7 @@ import (
 	"github.com/weeb-vip/anime-api/internal/db/repositories/anime_streaming_platform"
 	"github.com/weeb-vip/anime-api/internal/db/repositories/anime_tag"
 	"github.com/weeb-vip/anime-api/internal/db/repositories/episode_air_time"
+	"github.com/weeb-vip/anime-api/internal/db/repositories/tag_detail"
 	"github.com/weeb-vip/anime-api/internal/services/anime"
 	"github.com/weeb-vip/anime-api/internal/services/anime_character"
 	anime_character_staff_link2 "github.com/weeb-vip/anime-api/internal/services/anime_character_staff_link"
@@ -44,6 +45,7 @@ type Resolver struct {
 	WorkService                        work.WorkServiceImpl
 	CatalogueStatsService              catalogue_stats.CatalogueStatsServiceImpl
 	AnimeTagRepository                 anime_tag.AnimeTagRepositoryImpl
+	TagDetailRepository                tag_detail.TagDetailRepositoryImpl
 	AnimeScheduleRepository            anime_schedule.AnimeScheduleRepositoryImpl
 	AnimeStreamingPlatformRepository   anime_streaming_platform.AnimeStreamingPlatformRepositoryImpl
 	AnimeFanartRepository              anime_fanart.AnimeFanartRepositoryImpl

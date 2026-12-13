@@ -22,6 +22,7 @@ import (
 
 	animerepo "github.com/weeb-vip/anime-api/internal/db/repositories/anime"
 	streamingrepo "github.com/weeb-vip/anime-api/internal/db/repositories/anime_streaming_platform"
+	tagdetailrepo "github.com/weeb-vip/anime-api/internal/db/repositories/tag_detail"
 	animeservice "github.com/weeb-vip/anime-api/internal/services/anime"
 )
 
@@ -50,6 +51,14 @@ type Loaders struct {
 	// case the resolver queries per entry as before.
 	TagNamesByAnimeID           *dataloadgen.Loader[string, []string]
 	StreamingPlatformsByAnimeID *dataloadgen.Loader[string, []streamingrepo.AnimeStreamingPlatform]
+
+	// TagDetailsByAnimeID and TagDetailsByWorkID serve tagDetails on Anime and
+	// Work, and Work.tags, for the same reason: list queries ask for them on
+	// every entry. Each loads every tag, spoilers included, so one batch
+	// answers both values of includeSpoilers; the resolver filters. Nil when
+	// the request was built without the repository.
+	TagDetailsByAnimeID *dataloadgen.Loader[string, []tagdetailrepo.TagDetail]
+	TagDetailsByWorkID  *dataloadgen.Loader[string, []tagdetailrepo.TagDetail]
 }
 
 // TagNamesBatcher is the part of the tag repository the tags loader needs.
@@ -63,11 +72,19 @@ type StreamingPlatformsBatcher interface {
 	FindByAnimeIDs(ctx context.Context, animeIDs []string) (map[string][]streamingrepo.AnimeStreamingPlatform, error)
 }
 
+// TagDetailsBatcher is the part of the tag detail repository the tagDetails
+// loaders need.
+type TagDetailsBatcher interface {
+	TagDetailsForAnimeIDs(ctx context.Context, animeIDs []string) (map[string][]tagdetailrepo.TagDetail, error)
+	TagDetailsForWorkIDs(ctx context.Context, workIDs []string) (map[string][]tagdetailrepo.TagDetail, error)
+}
+
 // Batchers are the optional per-field loaders' data sources. A nil field
 // leaves that loader nil.
 type Batchers struct {
 	Tags               TagNamesBatcher
 	StreamingPlatforms StreamingPlatformsBatcher
+	TagDetails         TagDetailsBatcher
 }
 
 // fromMap reshapes a keyed result into one slot per requested key, in order.
@@ -162,6 +179,25 @@ func NewLoaders(animeService animeservice.AnimeServiceImpl, batchers Batchers) *
 		loaders.StreamingPlatformsByAnimeID = dataloadgen.NewLoader(
 			func(ctx context.Context, ids []string) ([][]streamingrepo.AnimeStreamingPlatform, []error) {
 				found, err := batchers.StreamingPlatforms.FindByAnimeIDs(ctx, ids)
+
+				return fromMap(ids, found, err)
+			},
+			dataloadgen.WithWait(wait),
+		)
+	}
+
+	if batchers.TagDetails != nil {
+		loaders.TagDetailsByAnimeID = dataloadgen.NewLoader(
+			func(ctx context.Context, ids []string) ([][]tagdetailrepo.TagDetail, []error) {
+				found, err := batchers.TagDetails.TagDetailsForAnimeIDs(ctx, ids)
+
+				return fromMap(ids, found, err)
+			},
+			dataloadgen.WithWait(wait),
+		)
+		loaders.TagDetailsByWorkID = dataloadgen.NewLoader(
+			func(ctx context.Context, ids []string) ([][]tagdetailrepo.TagDetail, []error) {
+				found, err := batchers.TagDetails.TagDetailsForWorkIDs(ctx, ids)
 
 				return fromMap(ids, found, err)
 			},
