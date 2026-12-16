@@ -91,6 +91,10 @@ func (r *WorkRepository) FindByIDs(ctx context.Context, ids []string) ([]*Work, 
 	return found, nil
 }
 
+// publishingOrder must stay in step with idx_work_status_members (000071): an
+// index built with a different null ordering cannot serve this ORDER BY.
+const publishingOrder = "members desc nulls last, id"
+
 // CurrentlyPublishing returns ongoing works, most widely read first.
 //
 // The status match is case-insensitive because it is a scraped label rather
@@ -100,8 +104,14 @@ func (r *WorkRepository) FindByIDs(ctx context.Context, ids []string) ([]*Work, 
 // something a reader can follow right now, which is the whole question this
 // answers.
 //
-// Served by idx_work_status_members from migration 000065, which indexes the
-// same LOWER(status) expression and both ordering terms, so the whole query is
+// NULLS LAST because postgres sorts nulls first on DESC. Production has
+// publishing works with no member count (from sources that do not report one),
+// and without it they all tied at the top and the shelf filled with whichever
+// of them had the lowest ids -- obscure titles with no score and no cover.
+//
+// Served by idx_work_status_members, rebuilt NULLS LAST in migration 000071 to
+// match; it indexes the same LOWER(status) expression and both ordering terms,
+// so the whole query is
 // one index scan with nothing left to sort. Measured on staging, the
 // unindexed version cost 73ms against 2,011 rows -- the rows are wide enough
 // (synopsis is in there) that scanning them all to answer a question about
@@ -118,7 +128,7 @@ func (r *WorkRepository) CurrentlyPublishing(ctx context.Context, limit int) ([]
 		Where("LOWER(status) = ?", "publishing").
 		// Tie-break on id so a page reload does not reshuffle works that share
 		// a member count.
-		Order("members desc, id").
+		Order(publishingOrder).
 		Limit(limit).
 		Find(&found).Error
 	if err != nil {
