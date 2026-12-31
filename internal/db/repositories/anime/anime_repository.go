@@ -1211,7 +1211,7 @@ func (a *AnimeRepository) FindBySeasonWithEpisodesOptimized(ctx context.Context,
 func (a *AnimeRepository) FindBySeasonAnimeOnlyOptimized(ctx context.Context, season string) ([]*Anime, error) {
 	// Try cache first if available
 	if a.cache != nil {
-		key := a.cache.GetKeyBuilder().AnimeBySeasonWithFields(season, nil)
+		key := a.cache.GetKeyBuilder().AnimeBySeasonWithFields(season, nil, 0)
 		var animeList []*Anime
 		err := a.cache.GetJSON(ctx, key, &animeList)
 		if err == nil {
@@ -1270,7 +1270,7 @@ func (a *AnimeRepository) FindBySeasonAnimeOnlyOptimized(ctx context.Context, se
 
 	// Store in cache if available
 	if a.cache != nil {
-		key := a.cache.GetKeyBuilder().AnimeBySeasonWithFields(season, nil)
+		key := a.cache.GetKeyBuilder().AnimeBySeasonWithFields(season, nil, 0)
 		_ = a.cache.SetJSON(ctx, key, animes, a.cache.GetSeasonTTL())
 	}
 
@@ -1394,7 +1394,7 @@ func (a *AnimeRepository) FindBySeasonWithFieldSelection(ctx context.Context, se
 		for field := range fieldSelection.Fields {
 			fields = append(fields, field)
 		}
-		key := a.cache.GetKeyBuilder().AnimeBySeasonWithFields(season, fields)
+		key := a.cache.GetKeyBuilder().AnimeBySeasonWithFields(season, fields, limit)
 		cacheSpan.SetAttributes(
 			attribute.String("cache.key", key),
 			attribute.StringSlice("cache.fields", fields),
@@ -1493,7 +1493,7 @@ func (a *AnimeRepository) FindBySeasonWithFieldSelection(ctx context.Context, se
 		for field := range fieldSelection.Fields {
 			fields = append(fields, field)
 		}
-		key := a.cache.GetKeyBuilder().AnimeBySeasonWithFields(season, fields)
+		key := a.cache.GetKeyBuilder().AnimeBySeasonWithFields(season, fields, limit)
 		_ = a.cache.SetJSON(ctx, key, animeList, a.cache.GetSeasonTTL())
 	}
 
