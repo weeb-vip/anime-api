@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"sort"
+	"strconv"
 	"time"
 
 	"github.com/weeb-vip/anime-api/config"
@@ -67,10 +68,19 @@ func (c *CacheKeyBuilder) AnimeBySeasonPattern(season string) string {
 	return c.prefix + ":anime:season:" + season + ":*"
 }
 
-// AnimeBySeasonWithFields builds cache key for anime by season with specific fields
-func (c *CacheKeyBuilder) AnimeBySeasonWithFields(season string, fields []string) string {
+// AnimeBySeasonWithFields builds cache key for anime by season with specific
+// fields. limit is part of the key whenever it is positive: the stored list is
+// the database answer *after* its LIMIT, so a key without it handed the first
+// caller's page size to everyone. A default-limit (10) request would fill the
+// entry and the season page, asking for 500, got 10 back until it expired.
+// limit <= 0 means the list was not cut and keeps the old key.
+func (c *CacheKeyBuilder) AnimeBySeasonWithFields(season string, fields []string, limit int) string {
+	suffix := ""
+	if limit > 0 {
+		suffix = ":limit:" + strconv.Itoa(limit)
+	}
 	if len(fields) == 0 {
-		return c.prefix + ":anime:season:" + season + ":all"
+		return c.prefix + ":anime:season:" + season + ":all" + suffix
 	}
 
 	// Callers build fields from a map, and Go randomises map order, so the
@@ -88,7 +98,7 @@ func (c *CacheKeyBuilder) AnimeBySeasonWithFields(season string, fields []string
 		}
 		key += field
 	}
-	return key
+	return key + suffix
 }
 
 // EpisodesByAnimeID builds cache key for episodes by anime ID
